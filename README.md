@@ -7,17 +7,6 @@ A React-based interface for monitoring inventory, tracking shipments, identifyin
 
 <p align="center">
   <strong>Built with React · Vite · JavaScript · CSS</strong>
-</p>
-
----
-
-<p align="center">
-  <img
-    src="public/dashboard-preview.png"
-    alt="SupplyChain AI Dashboard"
-    width="100%"
-  />
-</p>
 
 ## Features
 
