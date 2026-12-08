@@ -11,10 +11,6 @@ A React-based interface for monitoring inventory, tracking shipments, identifyin
 
 ---
 
-## Preview
-
-<!-- Add your dashboard screenshot at public/dashboard-preview.png -->
-
 <p align="center">
   <img
     src="public/dashboard-preview.png"
