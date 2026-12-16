@@ -1,0 +1,9 @@
+
+fastapi
+uvicorn[standard]
+pg8000
+pydantic-settings
+python-dotenv
+pandas
+numpy
+scikit-learn

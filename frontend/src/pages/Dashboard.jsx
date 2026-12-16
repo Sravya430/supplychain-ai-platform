@@ -1,88 +1,163 @@
+
+import { useEffect, useState } from 'react';
+
 import {
   Package,
   Truck,
   AlertTriangle,
-  TrendingUp,
+  Users,
   ArrowUpRight,
   ArrowRight,
   Bot,
+  RefreshCw,
 } from 'lucide-react';
 
 import StatCard from '../components/StatCard';
 
-const shipments = [
-  {
-    id: 'SHP-2041',
-    destination: 'Mumbai, India',
-    status: 'In Transit',
-    progress: 75,
-  },
-  {
-    id: 'SHP-2042',
-    destination: 'Bengaluru, India',
-    status: 'Processing',
-    progress: 40,
-  },
-  {
-    id: 'SHP-2043',
-    destination: 'Hyderabad, India',
-    status: 'Delivered',
-    progress: 100,
-  },
-];
+import {
+  getInventory,
+  getShipments,
+  getSuppliers,
+} from '../services/api';
 
 export default function Dashboard() {
+  const [inventory, setInventory] = useState([]);
+  const [shipments, setShipments] = useState([]);
+  const [suppliers, setSuppliers] = useState([]);
+
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  async function loadDashboardData() {
+    try {
+      setLoading(true);
+      setError('');
+
+      const [inventoryData, shipmentData, supplierData] =
+        await Promise.all([
+          getInventory(),
+          getShipments(),
+          getSuppliers(),
+        ]);
+
+      setInventory(inventoryData);
+      setShipments(shipmentData);
+      setSuppliers(supplierData);
+    } catch (err) {
+      console.error('Dashboard loading error:', err);
+      setError('Unable to load dashboard data. Check your backend connection.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    loadDashboardData();
+  }, []);
+
+  const totalStock = inventory.reduce(
+    (total, item) => total + Number(item.quantity || 0),
+    0
+  );
+
+  const activeShipments = shipments.filter(
+    (shipment) => shipment.status !== 'DELIVERED'
+  );
+
+  const delayedShipments = shipments.filter(
+    (shipment) => shipment.status === 'DELAYED'
+  );
+
+  const lowStockItems = inventory.filter(
+    (item) => Number(item.quantity) <= 50
+  );
+
+  const recentShipments = [...shipments]
+    .sort((a, b) => b.id - a.id)
+    .slice(0, 4);
+
+  function formatStatus(status) {
+    const labels = {
+      PENDING: 'Pending',
+      IN_TRANSIT: 'In Transit',
+      DELIVERED: 'Delivered',
+      DELAYED: 'Delayed',
+    };
+
+    return labels[status] || status;
+  }
+
   return (
     <div className="dashboard-content">
+
       <div className="page-heading">
         <div>
           <h1>Supply Chain Overview</h1>
-          <p>Monitor your supply chain operations in real time.</p>
+          <p>Your operations, inventory and shipments at a glance.</p>
         </div>
 
-        <button className="date-button">December 2026</button>
+        <button
+          className="date-button"
+          onClick={loadDashboardData}
+          disabled={loading}
+        >
+          <RefreshCw size={15} />
+          {loading ? 'Refreshing...' : 'Refresh data'}
+        </button>
       </div>
 
+      {error && (
+        <div className="dashboard-error">
+          <AlertTriangle size={18} />
+          <span>{error}</span>
+          <button onClick={loadDashboardData}>Retry</button>
+        </div>
+      )}
+
       <section className="stats-grid">
+
         <StatCard
-          title="Total Inventory"
-          value="1,248"
-          change="+8.2%"
-          description="vs last month"
+          title="Total Stock Units"
+          value={loading ? '...' : totalStock.toLocaleString()}
+          change={`${inventory.length} products`}
+          description="across all warehouses"
           icon={Package}
         />
 
         <StatCard
           title="Active Shipments"
-          value="86"
-          change="+12.5%"
-          description="vs last month"
+          value={loading ? '...' : activeShipments.length}
+          change={`${shipments.length} total`}
+          description="currently tracked"
           icon={Truck}
         />
 
         <StatCard
-          title="Supply Chain Alerts"
-          value="12"
-          change="3 critical"
-          description="require attention"
-          icon={AlertTriangle}
+          title="Registered Suppliers"
+          value={loading ? '...' : suppliers.length}
+          change="Supplier network"
+          description="registered suppliers"
+          icon={Users}
         />
 
         <StatCard
-          title="On-Time Delivery"
-          value="94.2%"
-          change="+2.4%"
-          description="vs last month"
-          icon={TrendingUp}
+          title="Delayed Shipments"
+          value={loading ? '...' : delayedShipments.length}
+          change={`${lowStockItems.length} low-stock products`}
+          description="requiring attention"
+          icon={AlertTriangle}
         />
+
       </section>
 
       <section className="content-grid">
+
         <div className="panel shipments-panel">
+
           <div className="panel-heading">
             <div>
               <h3>Recent Shipments</h3>
-              <p>Track your latest supply chain movements.</p>
+              <p>Latest records from your shipment database.</p>
             </div>
 
             <button className="text-button">
@@ -90,72 +165,92 @@ export default function Dashboard() {
             </button>
           </div>
 
-          <div className="shipment-list">
-            {shipments.map((shipment) => (
-              <div className="shipment-row" key={shipment.id}>
-                <div className="shipment-info">
-                  <strong>{shipment.id}</strong>
-                  <span>{shipment.destination}</span>
-                </div>
+          {loading ? (
+            <p className="empty-state">Loading shipments...</p>
+          ) : recentShipments.length === 0 ? (
+            <p className="empty-state">No shipments found.</p>
+          ) : (
+            <div className="shipment-list">
 
-                <div className="shipment-progress">
-                  <div className="progress-track">
-                    <div
-                      className="progress-fill"
-                      style={{ width: `${shipment.progress}%` }}
-                    />
+              {recentShipments.map((shipment) => (
+                <div className="shipment-row" key={shipment.id}>
+
+                  <div className="shipment-info">
+                    <strong>{shipment.tracking_number}</strong>
+                    <span>
+                      {shipment.origin} → {shipment.destination}
+                    </span>
                   </div>
 
-                  <span>{shipment.progress}%</span>
-                </div>
+                  <div className="shipment-info">
+                    <strong>{shipment.carrier || 'Not assigned'}</strong>
+                    <span>{shipment.product_name}</span>
+                  </div>
 
-                <span
-                  className={`status ${shipment.status
-                    .toLowerCase()
-                    .replace(' ', '-')}`}
-                >
-                  {shipment.status}
-                </span>
-              </div>
-            ))}
-          </div>
+                  <span
+                    className={`status ${shipment.status
+                      .toLowerCase()
+                      .replace('_', '-')}`}
+                  >
+                    {formatStatus(shipment.status)}
+                  </span>
+
+                </div>
+              ))}
+
+            </div>
+          )}
+
         </div>
 
         <div className="panel alerts-panel">
+
           <div className="panel-heading">
             <div>
               <h3>Operational Alerts</h3>
-              <p>Issues requiring attention.</p>
+              <p>Items that may need attention.</p>
             </div>
 
             <AlertTriangle size={20} />
           </div>
 
-          <div className="alert-item">
-            <span className="alert-dot critical" />
-
-            <div>
-              <strong>Shipment delay detected</strong>
-              <p>Shipment SHP-2041 is delayed.</p>
+          {!loading && delayedShipments.length === 0 &&
+           lowStockItems.length === 0 ? (
+            <div className="empty-state">
+              <p>No operational alerts right now.</p>
             </div>
-          </div>
+          ) : (
+            <>
+              {delayedShipments.map((shipment) => (
+                <div className="alert-item" key={`delay-${shipment.id}`}>
+                  <span className="alert-dot critical" />
+                  <div>
+                    <strong>Shipment delayed</strong>
+                    <p>{shipment.tracking_number} is delayed.</p>
+                  </div>
+                </div>
+              ))}
 
-          <div className="alert-item">
-            <span className="alert-dot warning" />
+              {lowStockItems.map((item) => (
+                <div className="alert-item" key={`stock-${item.id}`}>
+                  <span className="alert-dot warning" />
+                  <div>
+                    <strong>Low inventory warning</strong>
+                    <p>
+                      {item.product_name}: {item.quantity} units remaining.
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </>
+          )}
 
-            <div>
-              <strong>Low inventory warning</strong>
-              <p>Warehouse inventory below threshold.</p>
-            </div>
-          </div>
-
-          <button className="text-button">
-            View all alerts <ArrowRight size={15} />
-          </button>
         </div>
+
       </section>
 
       <section className="ai-banner">
+
         <div className="ai-icon">
           <Bot size={26} />
         </div>
@@ -171,12 +266,14 @@ export default function Dashboard() {
         <button className="ai-button">
           Explore AI Assistant <ArrowRight size={16} />
         </button>
+
       </section>
 
       <p className="demo-disclaimer">
-        Demonstration environment · Metrics and shipment records are sample
-        data.
+        Live database connection · Dashboard metrics are calculated
+        from your current records.
       </p>
+
     </div>
   );
 }

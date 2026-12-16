@@ -1,4 +1,29 @@
+
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap');
+
+:root {
+  font-family: 'DM Sans', sans-serif;
+  color: #eeeaf5;
+  background: #17151f;
+
+  --bg-main: #17151f;
+  --bg-sidebar: #13111b;
+  --bg-panel: #211e2b;
+  --bg-panel-hover: #292535;
+
+  --border: #353040;
+
+  --text-primary: #eeeaf5;
+  --text-secondary: #a49caf;
+  --text-muted: #797386;
+
+  --lavender: #b9a7e8;
+  --pink: #e9aebb;
+  --sage: #a8c9b5;
+  --peach: #e8c49c;
+
+  --radius: 14px;
+}
 
 * {
   margin: 0;
@@ -6,13 +31,49 @@
   box-sizing: border-box;
 }
 
+html {
+  min-width: 320px;
+  background: var(--bg-main);
+}
+
 body {
+  min-width: 320px;
+  min-height: 100vh;
   font-family: 'DM Sans', sans-serif;
-  background: #f6f8fb;
-  color: #172033;
+  background: var(--bg-main);
+  color: var(--text-primary);
+}
+
+button,
+input,
+textarea,
+select {
+  font-family: inherit;
 }
 
 button {
-  font-family: inherit;
   cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+::selection {
+  background: #b9a7e8;
+  color: #17151f;
+}
+
+::-webkit-scrollbar {
+  width: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: #17151f;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #494253;
+  border-radius: 10px;
 }
