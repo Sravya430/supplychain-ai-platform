@@ -81,3 +81,35 @@ def get_supplier_records():
     """
 
     return fetch_all(query)
+
+
+def get_demand_history(limit=30):
+    query = """
+        SELECT
+            sku,
+            warehouse,
+            demand_date,
+            demand_quantity,
+            data_origin
+        FROM demand_history
+        ORDER BY demand_date DESC, sku
+        LIMIT %s
+    """
+
+    return fetch_all(query, (limit,))
+
+
+def get_demand_history_summary():
+    query = """
+        SELECT
+            COUNT(*) AS total_records,
+            COUNT(DISTINCT sku) AS product_count,
+            COUNT(DISTINCT warehouse) AS warehouse_count,
+            MIN(demand_date) AS first_date,
+            MAX(demand_date) AS last_date,
+            SUM(demand_quantity) AS total_demand,
+            ROUND(AVG(demand_quantity), 2) AS average_daily_demand
+        FROM demand_history
+    """
+
+    return fetch_all(query)[0]

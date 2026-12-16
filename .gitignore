@@ -13,3 +13,4 @@ venv/
 .DS_Store
 
 backend/startup-error.txt
+ai-service/artifacts/

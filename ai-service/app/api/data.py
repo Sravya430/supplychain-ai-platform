@@ -5,6 +5,10 @@ from app.services.data_exploration import (
     get_data_summary,
     get_available_data,
 )
+from app.database.repository import (
+    get_demand_history,
+    get_demand_history_summary,
+)
 
 router = APIRouter(prefix="/api/data", tags=["Data Exploration"])
 
@@ -30,4 +34,38 @@ def data_records():
         raise HTTPException(
             status_code=500,
             detail=f"Unable to retrieve database records: {str(error)}",
+        )
+
+
+@router.get("/demand-history")
+def demand_history():
+    try:
+        return {
+            "records": get_demand_history(30),
+            "note": "These records are synthetic demonstration data.",
+        }
+
+    except Exception as error:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Unable to retrieve demand history: {str(error)}",
+        )
+
+
+@router.get("/demand-history/summary")
+def demand_history_summary():
+    try:
+        return {
+            "summary": get_demand_history_summary(),
+            "data_origin": "SIMULATED",
+            "note": (
+                "This dataset is synthetic and must not be "
+                "interpreted as actual business demand."
+            ),
+        }
+
+    except Exception as error:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Unable to summarize demand history: {str(error)}",
         )
