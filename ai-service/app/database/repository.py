@@ -1,0 +1,83 @@
+
+from app.database.connection import get_connection
+
+
+def fetch_all(query: str, parameters: tuple = ()):
+    """
+    Execute a read-only SQL query and return rows as dictionaries.
+    """
+
+    connection = get_connection()
+
+    try:
+        cursor = connection.cursor()
+        cursor.execute(query, parameters)
+
+        column_names = [column[0] for column in cursor.description]
+        rows = cursor.fetchall()
+
+        return [
+            dict(zip(column_names, row))
+            for row in rows
+        ]
+
+    finally:
+        connection.close()
+
+
+def get_inventory_records():
+    query = """
+        SELECT
+            id,
+            sku,
+            product_name,
+            category,
+            quantity,
+            unit_price,
+            warehouse,
+            updated_at
+        FROM inventory
+        ORDER BY id
+    """
+
+    return fetch_all(query)
+
+
+def get_shipment_records():
+    query = """
+        SELECT
+            id,
+            tracking_number,
+            sku,
+            product_name,
+            quantity,
+            origin,
+            destination,
+            carrier,
+            status,
+            estimated_delivery,
+            created_at,
+            updated_at
+        FROM shipments
+        ORDER BY id
+    """
+
+    return fetch_all(query)
+
+
+def get_supplier_records():
+    query = """
+        SELECT
+            id,
+            supplier_code,
+            supplier_name,
+            category,
+            city,
+            country,
+            rating,
+            status
+        FROM suppliers
+        ORDER BY id
+    """
+
+    return fetch_all(query)
