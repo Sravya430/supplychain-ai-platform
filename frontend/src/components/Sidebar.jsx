@@ -1,3 +1,4 @@
+
 import {
   LayoutDashboard,
   Package,
@@ -7,7 +8,8 @@ import {
   Settings,
   Boxes,
   Activity,
-  Users
+  Users,
+  TrendingUp,
 } from 'lucide-react';
 
 const navigation = [
@@ -16,13 +18,13 @@ const navigation = [
   { label: 'Shipments', icon: Truck },
   { label: 'Suppliers', icon: Users },
   { label: 'Analytics', icon: BarChart3 },
+  { label: 'Demand Forecast', icon: TrendingUp },
   { label: 'AI Assistant', icon: Bot },
 ];
 
 export default function Sidebar({ activePage, onNavigate }) {
   return (
     <aside className="sidebar">
-
       <div className="brand">
         <div className="brand-icon">
           <Boxes size={23} />
@@ -35,12 +37,13 @@ export default function Sidebar({ activePage, onNavigate }) {
       </div>
 
       <div className="nav-section">
-
         <p className="nav-heading">WORKSPACE</p>
 
         {navigation.map(({ label, icon: Icon }) => (
           <button
-            className={`nav-item ${activePage === label ? 'active' : ''}`}
+            className={`nav-item ${
+              activePage === label ? 'active' : ''
+            }`}
             key={label}
             onClick={() => onNavigate(label)}
           >
@@ -48,11 +51,9 @@ export default function Sidebar({ activePage, onNavigate }) {
             <span>{label}</span>
           </button>
         ))}
-
       </div>
 
       <div className="sidebar-bottom">
-
         <div className="system-status">
           <Activity size={17} />
 
@@ -63,15 +64,15 @@ export default function Sidebar({ activePage, onNavigate }) {
         </div>
 
         <button
-          className={`nav-item ${activePage === 'Settings' ? 'active' : ''}`}
+          className={`nav-item ${
+            activePage === 'Settings' ? 'active' : ''
+          }`}
           onClick={() => onNavigate('Settings')}
         >
           <Settings size={19} />
           <span>Settings</span>
         </button>
-
       </div>
-
     </aside>
   );
 }

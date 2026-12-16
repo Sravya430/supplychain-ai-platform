@@ -1,6 +1,9 @@
 
 const API_BASE_URL = 'http://localhost:8081/api';
+const AI_API_BASE_URL =
+  import.meta.env.VITE_AI_API_BASE_URL || 'http://localhost:8000';
 
+// Shared request handler for the Spring Boot backend.
 async function apiRequest(endpoint, options = {}) {
   const response = await fetch(`${API_BASE_URL}${endpoint}`, {
     ...options,
@@ -20,10 +23,29 @@ async function apiRequest(endpoint, options = {}) {
   return response.json();
 }
 
+// Request handler for the FastAPI AI service.
+async function aiApiRequest(endpoint) {
+  const response = await fetch(`${AI_API_BASE_URL}${endpoint}`);
+
+  if (!response.ok) {
+    let message = `AI service request failed (${response.status})`;
+
+    try {
+      const errorData = await response.json();
+      message = errorData.detail || message;
+    } catch {
+      // Keep the default message if the response is not JSON.
+    }
+
+    throw new Error(message);
+  }
+
+  return response.json();
+}
+
 function createResourceApi(resource) {
   return {
     getAll: () => apiRequest(`/${resource}`),
-
     getById: (id) => apiRequest(`/${resource}/${id}`),
 
     create: (data) =>
@@ -68,8 +90,12 @@ export const getSuppliers = suppliersApi.getAll;
 export const getSupplierById = suppliersApi.getById;
 export const addSupplier = suppliersApi.create;
 export const updateSupplier = suppliersApi.update;
-export const deleteSupplier = suppliersApi.remove;
+export const deleteSupplier = suppliersApi.delete;
 
 // System
 export const getSystemHealth = () => apiRequest('/health');
 export const getSystemStatus = () => apiRequest('/status');
+
+// AI and forecasting
+export const getDemandForecast = () =>
+  aiApiRequest('/api/forecast/demand');

@@ -8,8 +8,8 @@ import Dashboard from './pages/Dashboard';
 import Inventory from './pages/Inventory';
 import Shipments from './pages/Shipments';
 import Suppliers from './pages/Suppliers';
-
-import Analytics from './pages/Analytics'; 
+import Analytics from './pages/Analytics';
+import DemandForecast from './pages/DemandForecast';
 
 import './App.css';
 
@@ -32,6 +32,9 @@ function App() {
 
       case 'Analytics':
         return <Analytics />;
+
+      case 'Demand Forecast':
+        return <DemandForecast />;
 
       case 'AI Assistant':
         return (
