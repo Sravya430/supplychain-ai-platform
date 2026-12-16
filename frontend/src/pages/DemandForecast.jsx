@@ -44,6 +44,16 @@ function MetricCard({ icon: Icon, label, value, description }) {
   );
 }
 
+async function fetchForecastResults() {
+  const response = await getDemandForecast();
+
+  if (!response.success || !response.data?.results) {
+    throw new Error('The forecasting service returned an invalid response.');
+  }
+
+  return response.data.results;
+}
+
 function ForecastChart({ forecast }) {
   if (!forecast.length) {
     return (
@@ -183,22 +193,17 @@ export default function DemandForecast() {
       setLoading(true);
       setError('');
 
-      const response = await getDemandForecast();
-
-      if (!response.success || !response.data?.results) {
-        throw new Error('The forecasting service returned an invalid response.');
-      }
-
-      setForecastData(response.data.results);
+      const results = await fetchForecastResults();
+      setForecastData(results);
 
       setSelectedSku((currentSku) => {
-        const stillExists = response.data.results.some(
+        const stillExists = results.some(
           (product) => product.sku === currentSku
         );
 
         return stillExists
           ? currentSku
-          : response.data.results[0]?.sku || '';
+          : results[0]?.sku || '';
       });
     } catch (err) {
       setError(
@@ -210,8 +215,31 @@ export default function DemandForecast() {
   }, []);
 
   useEffect(() => {
-    loadForecast();
-  }, [loadForecast]);
+    let active = true;
+
+    fetchForecastResults()
+      .then((results) => {
+        if (!active) return;
+        setForecastData(results);
+        setSelectedSku((currentSku) =>
+          results.some((product) => product.sku === currentSku)
+            ? currentSku
+            : results[0]?.sku || ''
+        );
+      })
+      .catch((err) => {
+        if (active) {
+          setError(err.message || 'Unable to load demand forecasts.');
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const selectedProduct = useMemo(
     () =>

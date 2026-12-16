@@ -1,16 +1,29 @@
-# React + Vite
+# Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React and Vite supply-chain dashboard. By default, the UI runs in **DEMO**
+mode and persists simulated records in browser localStorage, so PostgreSQL and
+the Spring Boot service are not needed to explore CRUD, dashboard metrics, or
+analytics.
 
-Currently, two official plugins are available:
+## Start
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+```bash
+npm install
+npm run dev
+```
 
-## React Compiler
+Copy `.env.example` to `.env.local` to customize service URLs or data mode.
+Use `VITE_DATA_MODE=LIVE` to call the Spring Boot APIs. Live mode does not fall
+back to demo records when a request fails. The AI forecast service is
+configured separately with `VITE_AI_API_BASE_URL`.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+The Settings page shows the active data source and can restore the original
+demo inventory, shipment, and supplier records.
 
-## Expanding the ESLint configuration
+## Checks
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+```bash
+npm run lint
+npm test
+npm run build
+```

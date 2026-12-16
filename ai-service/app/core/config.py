@@ -12,7 +12,7 @@ class Settings(BaseSettings):
     APP_ENV: str = "development"
     APP_PORT: int = 8000
 
-    DATABASE_URL: str
+    DATABASE_URL: str | None = None
 
     model_config = SettingsConfigDict(
         env_file=BASE_DIR / ".env",

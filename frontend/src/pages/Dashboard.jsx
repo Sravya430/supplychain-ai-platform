@@ -18,7 +18,16 @@ import {
   getInventory,
   getShipments,
   getSuppliers,
+  isDemoDataMode,
 } from '../services/api';
+
+function fetchDashboardData() {
+  return Promise.all([
+    getInventory(),
+    getShipments(),
+    getSuppliers(),
+  ]);
+}
 
 export default function Dashboard() {
   const [inventory, setInventory] = useState([]);
@@ -34,25 +43,42 @@ export default function Dashboard() {
       setError('');
 
       const [inventoryData, shipmentData, supplierData] =
-        await Promise.all([
-          getInventory(),
-          getShipments(),
-          getSuppliers(),
-        ]);
+        await fetchDashboardData();
 
       setInventory(inventoryData);
       setShipments(shipmentData);
       setSuppliers(supplierData);
     } catch (err) {
       console.error('Dashboard loading error:', err);
-      setError('Unable to load dashboard data. Check your backend connection.');
+      setError('Unable to load operational data.');
     } finally {
       setLoading(false);
     }
   }
 
   useEffect(() => {
-    loadDashboardData();
+    let active = true;
+
+    Promise.resolve()
+      .then(fetchDashboardData)
+      .then(([inventoryData, shipmentData, supplierData]) => {
+        if (!active) return;
+        setInventory(inventoryData);
+        setShipments(shipmentData);
+        setSuppliers(supplierData);
+      })
+      .catch((err) => {
+        if (!active) return;
+        console.error('Dashboard loading error:', err);
+        setError('Unable to load operational data.');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   const totalStock = inventory.reduce(
@@ -157,7 +183,7 @@ export default function Dashboard() {
           <div className="panel-heading">
             <div>
               <h3>Recent Shipments</h3>
-              <p>Latest records from your shipment database.</p>
+              <p>Latest shipment activity across your supply chain.</p>
             </div>
 
             <button className="text-button">
@@ -270,8 +296,9 @@ export default function Dashboard() {
       </section>
 
       <p className="demo-disclaimer">
-        Live database connection · Dashboard metrics are calculated
-        from your current records.
+        {isDemoDataMode()
+          ? 'DEMO MODE · Metrics use simulated records saved in this browser.'
+          : 'LIVE MODE · Metrics are calculated from records returned by your backend.'}
       </p>
 
     </div>

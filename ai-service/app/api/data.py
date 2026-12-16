@@ -5,6 +5,7 @@ from app.services.data_exploration import (
     get_data_summary,
     get_available_data,
 )
+from app.database.connection import DatabaseConfigurationError
 from app.database.repository import (
     get_demand_history,
     get_demand_history_summary,
@@ -18,6 +19,12 @@ def data_summary():
     try:
         return get_data_summary()
 
+    except DatabaseConfigurationError as error:
+        raise HTTPException(
+            status_code=503,
+            detail=str(error),
+        )
+
     except Exception as error:
         raise HTTPException(
             status_code=500,
@@ -29,6 +36,12 @@ def data_summary():
 def data_records():
     try:
         return get_available_data()
+
+    except DatabaseConfigurationError as error:
+        raise HTTPException(
+            status_code=503,
+            detail=str(error),
+        )
 
     except Exception as error:
         raise HTTPException(
@@ -44,6 +57,12 @@ def demand_history():
             "records": get_demand_history(30),
             "note": "These records are synthetic demonstration data.",
         }
+
+    except DatabaseConfigurationError as error:
+        raise HTTPException(
+            status_code=503,
+            detail=str(error),
+        )
 
     except Exception as error:
         raise HTTPException(
@@ -63,6 +82,12 @@ def demand_history_summary():
                 "interpreted as actual business demand."
             ),
         }
+
+    except DatabaseConfigurationError as error:
+        raise HTTPException(
+            status_code=503,
+            detail=str(error),
+        )
 
     except Exception as error:
         raise HTTPException(

@@ -1,6 +1,6 @@
 
 import { useEffect, useState } from 'react';
-
+import { isDemoDataMode } from '../services/api';
 import {
   getInventory,
   getShipments,
@@ -27,6 +27,14 @@ const COLORS = {
   blue: '#91B9D8',
   muted: '#797386',
 };
+
+function fetchAnalyticsData() {
+  return Promise.all([
+    getInventory(),
+    getShipments(),
+    getSuppliers(),
+  ]);
+}
 
 function calculateBreakdown(records, key) {
   const counts = {};
@@ -184,11 +192,7 @@ export default function Analytics() {
       setError('');
 
       const [inventoryData, shipmentData, supplierData] =
-        await Promise.all([
-          getInventory(),
-          getShipments(),
-          getSuppliers(),
-        ]);
+        await fetchAnalyticsData();
 
       setInventory(inventoryData);
       setShipments(shipmentData);
@@ -201,7 +205,26 @@ export default function Analytics() {
   }
 
   useEffect(() => {
-    loadAnalytics();
+    let active = true;
+
+    Promise.resolve()
+      .then(fetchAnalyticsData)
+      .then(([inventoryData, shipmentData, supplierData]) => {
+        if (!active) return;
+        setInventory(inventoryData);
+        setShipments(shipmentData);
+        setSuppliers(supplierData);
+      })
+      .catch((err) => {
+        if (active) setError(err.message || 'Unable to load analytics data.');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   const totalStock = calculateSum(inventory, 'quantity');
@@ -278,7 +301,7 @@ export default function Analytics() {
         <div>
           <div className="analytics-eyebrow">BUSINESS INTELLIGENCE</div>
           <h1>Analytics Overview</h1>
-          <p>Understand your supply chain performance through live operational data.</p>
+          <p>Understand supply chain performance through operational data and insights.</p>
         </div>
 
         <button
@@ -429,7 +452,9 @@ export default function Analytics() {
 
       <div className="analytics-disclaimer">
         <Activity size={14} />
-        Analytics are calculated from the current records returned by your backend APIs.
+        {isDemoDataMode()
+          ? 'Demo analytics are calculated from simulated records stored in this browser.'
+          : 'Analytics are calculated from records returned by your backend APIs.'}
       </div>
 
     </div>

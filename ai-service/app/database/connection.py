@@ -6,7 +6,16 @@ import pg8000
 from app.core.config import settings
 
 
+class DatabaseConfigurationError(RuntimeError):
+    pass
+
+
 def get_connection():
+    if not settings.DATABASE_URL:
+        raise DatabaseConfigurationError(
+            "DATABASE_URL is required for database-backed endpoints."
+        )
+
     database_url = urlparse(settings.DATABASE_URL)
 
     return pg8000.connect(

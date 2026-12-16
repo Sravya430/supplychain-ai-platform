@@ -1,5 +1,5 @@
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Plus, Search, Pencil, Trash2, RefreshCw,
   X, AlertTriangle, ChevronRight
@@ -15,6 +15,7 @@ export default function ResourceManagement({ config, api }) {
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState({});
+  const isMounted = useRef(false);
 
   const emptyForm = useMemo(
     () => Object.fromEntries(
@@ -31,16 +32,36 @@ export default function ResourceManagement({ config, api }) {
       setLoading(true);
       setError('');
       const data = await api.getAll();
-      setRecords(data);
+      if (isMounted.current) setRecords(data);
     } catch (err) {
-      setError(err.message || 'Unable to load records.');
+      if (isMounted.current) {
+        setError(err.message || 'Unable to load records.');
+      }
     } finally {
-      setLoading(false);
+      if (isMounted.current) setLoading(false);
     }
   }
 
   useEffect(() => {
-    loadRecords();
+    let active = true;
+    isMounted.current = true;
+
+    Promise.resolve()
+      .then(() => api.getAll())
+      .then((data) => {
+        if (active) setRecords(data);
+      })
+      .catch((err) => {
+        if (active) setError(err.message || 'Unable to load records.');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+      isMounted.current = false;
+    };
   }, [api]);
 
   const filteredRecords = records.filter(record => {
@@ -132,14 +153,17 @@ export default function ResourceManagement({ config, api }) {
         await api.create(payload);
       }
 
+      if (!isMounted.current) return;
       setShowForm(false);
       setEditingId(null);
       setForm({ ...emptyForm });
       await loadRecords();
     } catch (err) {
-      setError(err.message || 'Unable to save record.');
+      if (isMounted.current) {
+        setError(err.message || 'Unable to save record.');
+      }
     } finally {
-      setSaving(false);
+      if (isMounted.current) setSaving(false);
     }
   }
 
@@ -153,9 +177,12 @@ export default function ResourceManagement({ config, api }) {
     try {
       setError('');
       await api.remove(record.id);
+      if (!isMounted.current) return;
       await loadRecords();
     } catch (err) {
-      setError(err.message || 'Unable to delete record.');
+      if (isMounted.current) {
+        setError(err.message || 'Unable to delete record.');
+      }
     }
   }
 
@@ -210,7 +237,7 @@ export default function ResourceManagement({ config, api }) {
               </div>
               <strong>{card.value}</strong>
               <span className="metric-caption">
-                Current database records
+                Current operational records
               </span>
             </article>
           );
@@ -222,7 +249,7 @@ export default function ResourceManagement({ config, api }) {
         <div className="resource-table-heading">
           <div>
             <h2>{config.tableTitle}</h2>
-            <p>View and manage your operational records.</p>
+            <p>View and manage your supply chain records.</p>
           </div>
           <span className="record-count">
             {filteredRecords.length} records

@@ -11,6 +11,7 @@ import {
   Users,
   TrendingUp,
 } from 'lucide-react';
+import { isDemoDataMode } from '../services/api';
 
 const navigation = [
   { label: 'Overview', icon: LayoutDashboard },
@@ -58,8 +59,12 @@ export default function Sidebar({ activePage, onNavigate }) {
           <Activity size={17} />
 
           <div>
-            <strong>System operational</strong>
-            <span>All services running</span>
+            <strong>{isDemoDataMode() ? 'Demo mode' : 'Live mode'}</strong>
+            <span>
+              {isDemoDataMode()
+                ? 'Simulated browser data'
+                : 'Spring Boot API data'}
+            </span>
           </div>
         </div>
 

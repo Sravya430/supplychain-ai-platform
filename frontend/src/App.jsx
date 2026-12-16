@@ -10,6 +10,7 @@ import Shipments from './pages/Shipments';
 import Suppliers from './pages/Suppliers';
 import Analytics from './pages/Analytics';
 import DemandForecast from './pages/DemandForecast';
+import Settings from './pages/Settings';
 
 import './App.css';
 
@@ -52,19 +53,7 @@ function App() {
         );
 
       case 'Settings':
-        return (
-          <div className="dashboard-content">
-            <div className="page-heading">
-              <div>
-                <h1>Settings</h1>
-                <p>Manage application preferences.</p>
-              </div>
-            </div>
-            <div className="panel">
-              Settings module is coming next.
-            </div>
-          </div>
-        );
+        return <Settings />;
 
       default:
         return <Dashboard />;
