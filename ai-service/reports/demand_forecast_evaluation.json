@@ -1,0 +1,5289 @@
+{
+  "dataset": {
+    "record_count": 720,
+    "series_count": 4,
+    "sku_count": 4,
+    "warehouse_count": 4,
+    "date_start": "2025-07-05",
+    "date_end": "2025-12-31",
+    "data_origin": "SIMULATED",
+    "description": "Synthetic daily demand for four SKU/warehouse series. Demand is generated from fixed base values, weekday factors, a small linear trend, and deterministic uniform noise.",
+    "generation": {
+      "history_days": 180,
+      "fixed_end_date": "2025-12-31",
+      "seed_method": "SKU plus ISO calendar date",
+      "noise_range": [
+        0.75,
+        1.25
+      ],
+      "demand_is_simulated": true
+    }
+  },
+  "evaluation": {
+    "method": "expanding-window rolling origin with recursive forecasts",
+    "horizon_days": 7,
+    "min_history_days": 90,
+    "step_days": 7,
+    "number_of_origins": 12,
+    "forecast_origins": [
+      "2025-10-02",
+      "2025-10-09",
+      "2025-10-16",
+      "2025-10-23",
+      "2025-10-30",
+      "2025-11-06",
+      "2025-11-13",
+      "2025-11-20",
+      "2025-11-27",
+      "2025-12-04",
+      "2025-12-11",
+      "2025-12-18"
+    ],
+    "forecast_period_start": "2025-10-03",
+    "forecast_period_end": "2025-12-25",
+    "model_fitting": "A new Random Forest with the existing fixed configuration is fitted at each origin using rows dated on or before that origin. Each model and baseline receives the same origin and seven target dates."
+  },
+  "random_forest": {
+    "estimator": "RandomForestRegressor",
+    "configuration": {
+      "n_estimators": 200,
+      "max_depth": 12,
+      "min_samples_leaf": 2,
+      "random_state": 42,
+      "n_jobs": -1
+    },
+    "feature_columns": [
+      "lag_1",
+      "lag_7",
+      "lag_14",
+      "rolling_mean_7",
+      "rolling_mean_14",
+      "day_of_week",
+      "month"
+    ]
+  },
+  "metrics": {
+    "overall": {
+      "random_forest": {
+        "samples": 336,
+        "mae": 0.9553571428571429,
+        "rmse": 1.3898012876118726,
+        "mape_percent": 14.74364775047548,
+        "wape_percent": 14.617486338797814,
+        "mape_nonzero_actuals": 336,
+        "zero_actuals": 0
+      },
+      "naive": {
+        "samples": 336,
+        "mae": 1.4761904761904763,
+        "rmse": 2.190346787067986,
+        "mape_percent": 26.130230817074313,
+        "wape_percent": 22.586520947176687,
+        "mape_nonzero_actuals": 336,
+        "zero_actuals": 0
+      },
+      "moving_average_7": {
+        "samples": 336,
+        "mae": 1.252125850340136,
+        "rmse": 1.7889256837668848,
+        "mape_percent": 20.277254709465094,
+        "wape_percent": 19.158209731980225,
+        "mape_nonzero_actuals": 336,
+        "zero_actuals": 0
+      },
+      "seasonal_naive_7": {
+        "samples": 336,
+        "mae": 1.1398809523809523,
+        "rmse": 1.7431840052589045,
+        "mape_percent": 17.11710427177864,
+        "wape_percent": 17.440801457194897,
+        "mape_nonzero_actuals": 336,
+        "zero_actuals": 0
+      }
+    },
+    "per_product": [
+      {
+        "sku": "SKU-1001",
+        "warehouse": "Mumbai",
+        "metrics": {
+          "random_forest": {
+            "samples": 84,
+            "mae": 0.5,
+            "rmse": 0.7559289460184544,
+            "mape_percent": 12.440476190476188,
+            "wape_percent": 12.389380530973451,
+            "mape_nonzero_actuals": 84,
+            "zero_actuals": 0
+          },
+          "naive": {
+            "samples": 84,
+            "mae": 0.8452380952380952,
+            "rmse": 1.1391308298957796,
+            "mape_percent": 23.43253968253968,
+            "wape_percent": 20.943952802359885,
+            "mape_nonzero_actuals": 84,
+            "zero_actuals": 0
+          },
+          "moving_average_7": {
+            "samples": 84,
+            "mae": 0.6581632653061226,
+            "rmse": 0.8949974347244049,
+            "mape_percent": 18.48639455782313,
+            "wape_percent": 16.308470290771176,
+            "mape_nonzero_actuals": 84,
+            "zero_actuals": 0
+          },
+          "seasonal_naive_7": {
+            "samples": 84,
+            "mae": 0.5357142857142857,
+            "rmse": 0.823754471047914,
+            "mape_percent": 14.027777777777779,
+            "wape_percent": 13.274336283185843,
+            "mape_nonzero_actuals": 84,
+            "zero_actuals": 0
+          }
+        }
+      },
+      {
+        "sku": "SKU-1002",
+        "warehouse": "Bengaluru",
+        "metrics": {
+          "random_forest": {
+            "samples": 84,
+            "mae": 1.869047619047619,
+            "rmse": 2.29128784747792,
+            "mape_percent": 14.772965907419689,
+            "wape_percent": 14.797360980207353,
+            "mape_nonzero_actuals": 84,
+            "zero_actuals": 0
+          },
+          "naive": {
+            "samples": 84,
+            "mae": 2.8214285714285716,
+            "rmse": 3.636782984478243,
+            "mape_percent": 26.111531733905686,
+            "wape_percent": 22.33741753063148,
+            "mape_nonzero_actuals": 84,
+            "zero_actuals": 0
+          },
+          "moving_average_7": {
+            "samples": 84,
+            "mae": 2.607142857142857,
+            "rmse": 3.086893513651848,
+            "mape_percent": 23.05143866293326,
+            "wape_percent": 20.64090480678605,
+            "mape_nonzero_actuals": 84,
+            "zero_actuals": 0
+          },
+          "seasonal_naive_7": {
+            "samples": 84,
+            "mae": 2.3452380952380953,
+            "rmse": 2.9499798223684435,
+            "mape_percent": 19.02113817554994,
+            "wape_percent": 18.567389255419418,
+            "mape_nonzero_actuals": 84,
+            "zero_actuals": 0
+          }
+        }
+      },
+      {
+        "sku": "SKU-1003",
+        "warehouse": "Hyderabad",
+        "metrics": {
+          "random_forest": {
+            "samples": 84,
+            "mae": 0.5,
+            "rmse": 0.7071067811865476,
+            "mape_percent": 16.369047619047617,
+            "wape_percent": 15.849056603773585,
+            "mape_nonzero_actuals": 84,
+            "zero_actuals": 0
+          },
+          "naive": {
+            "samples": 84,
+            "mae": 0.7261904761904762,
+            "rmse": 0.9940297973880049,
+            "mape_percent": 28.273809523809522,
+            "wape_percent": 23.0188679245283,
+            "mape_nonzero_actuals": 84,
+            "zero_actuals": 0
+          },
+          "moving_average_7": {
+            "samples": 84,
+            "mae": 0.5544217687074829,
+            "rmse": 0.6875966227711263,
+            "mape_percent": 19.45861678004535,
+            "wape_percent": 17.57412398921833,
+            "mape_nonzero_actuals": 84,
+            "zero_actuals": 0
+          },
+          "seasonal_naive_7": {
+            "samples": 84,
+            "mae": 0.5,
+            "rmse": 0.7071067811865476,
+            "mape_percent": 16.17063492063492,
+            "wape_percent": 15.849056603773585,
+            "mape_nonzero_actuals": 84,
+            "zero_actuals": 0
+          }
+        }
+      },
+      {
+        "sku": "SKU-1004",
+        "warehouse": "Chennai",
+        "metrics": {
+          "random_forest": {
+            "samples": 84,
+            "mae": 0.9523809523809523,
+            "rmse": 1.185226520443204,
+            "mape_percent": 15.392101284958425,
+            "wape_percent": 15.065913370998116,
+            "mape_nonzero_actuals": 84,
+            "zero_actuals": 0
+          },
+          "naive": {
+            "samples": 84,
+            "mae": 1.5119047619047619,
+            "rmse": 1.917960226013936,
+            "mape_percent": 26.703042328042333,
+            "wape_percent": 23.91713747645951,
+            "mape_nonzero_actuals": 84,
+            "zero_actuals": 0
+          },
+          "moving_average_7": {
+            "samples": 84,
+            "mae": 1.1887755102040818,
+            "rmse": 1.4136121532187997,
+            "mape_percent": 20.11256883705863,
+            "wape_percent": 18.805488297013724,
+            "mape_nonzero_actuals": 84,
+            "zero_actuals": 0
+          },
+          "seasonal_naive_7": {
+            "samples": 84,
+            "mae": 1.1785714285714286,
+            "rmse": 1.507915622244668,
+            "mape_percent": 19.248866213151924,
+            "wape_percent": 18.64406779661017,
+            "mape_nonzero_actuals": 84,
+            "zero_actuals": 0
+          }
+        }
+      }
+    ],
+    "per_horizon_day": [
+      {
+        "horizon_day": 1,
+        "metrics": {
+          "random_forest": {
+            "samples": 48,
+            "mae": 1.0416666666666667,
+            "rmse": 1.5275252316519468,
+            "mape_percent": 13.273792690152982,
+            "wape_percent": 13.368983957219251,
+            "mape_nonzero_actuals": 48,
+            "zero_actuals": 0
+          },
+          "naive": {
+            "samples": 48,
+            "mae": 1.375,
+            "rmse": 2.071633815776009,
+            "mape_percent": 17.914229527280998,
+            "wape_percent": 17.647058823529413,
+            "mape_nonzero_actuals": 48,
+            "zero_actuals": 0
+          },
+          "moving_average_7": {
+            "samples": 48,
+            "mae": 1.4553571428571426,
+            "rmse": 2.0766559657295187,
+            "mape_percent": 15.425981824353672,
+            "wape_percent": 18.678380443086322,
+            "mape_nonzero_actuals": 48,
+            "zero_actuals": 0
+          },
+          "seasonal_naive_7": {
+            "samples": 48,
+            "mae": 0.9791666666666666,
+            "rmse": 1.547847968417226,
+            "mape_percent": 12.251797086355909,
+            "wape_percent": 12.566844919786096,
+            "mape_nonzero_actuals": 48,
+            "zero_actuals": 0
+          }
+        }
+      },
+      {
+        "horizon_day": 2,
+        "metrics": {
+          "random_forest": {
+            "samples": 48,
+            "mae": 0.9583333333333334,
+            "rmse": 1.4288690166235205,
+            "mape_percent": 16.222729816479816,
+            "wape_percent": 16.727272727272727,
+            "mape_nonzero_actuals": 48,
+            "zero_actuals": 0
+          },
+          "naive": {
+            "samples": 48,
+            "mae": 1.6458333333333333,
+            "rmse": 2.376096238230542,
+            "mape_percent": 32.03287453287453,
+            "wape_percent": 28.72727272727273,
+            "mape_nonzero_actuals": 48,
+            "zero_actuals": 0
+          },
+          "moving_average_7": {
+            "samples": 48,
+            "mae": 1.148809523809524,
+            "rmse": 1.7025890648684208,
+            "mape_percent": 20.788344426737282,
+            "wape_percent": 20.051948051948052,
+            "mape_nonzero_actuals": 48,
+            "zero_actuals": 0
+          },
+          "seasonal_naive_7": {
+            "samples": 48,
+            "mae": 1.3333333333333333,
+            "rmse": 2.0,
+            "mape_percent": 21.135172697672697,
+            "wape_percent": 23.272727272727273,
+            "mape_nonzero_actuals": 48,
+            "zero_actuals": 0
+          }
+        }
+      },
+      {
+        "horizon_day": 3,
+        "metrics": {
+          "random_forest": {
+            "samples": 48,
+            "mae": 0.5,
+            "rmse": 0.816496580927726,
+            "mape_percent": 13.29530423280423,
+            "wape_percent": 11.320754716981133,
+            "mape_nonzero_actuals": 48,
+            "zero_actuals": 0
+          },
+          "naive": {
+            "samples": 48,
+            "mae": 2.625,
+            "rmse": 3.366501646120693,
+            "mape_percent": 63.76157407407407,
+            "wape_percent": 59.43396226415094,
+            "mape_nonzero_actuals": 48,
+            "zero_actuals": 0
+          },
+          "moving_average_7": {
+            "samples": 48,
+            "mae": 2.1101190476190474,
+            "rmse": 2.6100766272276377,
+            "mape_percent": 50.171603363567655,
+            "wape_percent": 47.77628032345013,
+            "mape_nonzero_actuals": 48,
+            "zero_actuals": 0
+          },
+          "seasonal_naive_7": {
+            "samples": 48,
+            "mae": 0.625,
+            "rmse": 1.0,
+            "mape_percent": 15.224867724867725,
+            "wape_percent": 14.150943396226415,
+            "mape_nonzero_actuals": 48,
+            "zero_actuals": 0
+          }
+        }
+      },
+      {
+        "horizon_day": 4,
+        "metrics": {
+          "random_forest": {
+            "samples": 48,
+            "mae": 1.2083333333333333,
+            "rmse": 1.6457014715109584,
+            "mape_percent": 16.270610516934045,
+            "wape_percent": 16.6189111747851,
+            "mape_nonzero_actuals": 48,
+            "zero_actuals": 0
+          },
+          "naive": {
+            "samples": 48,
+            "mae": 1.3541666666666667,
+            "rmse": 2.0766559657295187,
+            "mape_percent": 17.74249188311688,
+            "wape_percent": 18.624641833810887,
+            "mape_nonzero_actuals": 48,
+            "zero_actuals": 0
+          },
+          "moving_average_7": {
+            "samples": 48,
+            "mae": 1.244047619047619,
+            "rmse": 1.8322507626258087,
+            "mape_percent": 14.697955376789409,
+            "wape_percent": 17.11011051985264,
+            "mape_nonzero_actuals": 48,
+            "zero_actuals": 0
+          },
+          "seasonal_naive_7": {
+            "samples": 48,
+            "mae": 1.6041666666666667,
+            "rmse": 2.4706611800622658,
+            "mape_percent": 19.2681516808355,
+            "wape_percent": 22.063037249283667,
+            "mape_nonzero_actuals": 48,
+            "zero_actuals": 0
+          }
+        }
+      },
+      {
+        "horizon_day": 5,
+        "metrics": {
+          "random_forest": {
+            "samples": 48,
+            "mae": 0.8541666666666666,
+            "rmse": 1.3149778198382918,
+            "mape_percent": 12.046417124542124,
+            "wape_percent": 12.386706948640484,
+            "mape_nonzero_actuals": 48,
+            "zero_actuals": 0
+          },
+          "naive": {
+            "samples": 48,
+            "mae": 1.0208333333333333,
+            "rmse": 1.4361406616345072,
+            "mape_percent": 14.913385225885225,
+            "wape_percent": 14.803625377643503,
+            "mape_nonzero_actuals": 48,
+            "zero_actuals": 0
+          },
+          "moving_average_7": {
+            "samples": 48,
+            "mae": 0.9583333333333334,
+            "rmse": 1.399404635312222,
+            "mape_percent": 13.386465964590965,
+            "wape_percent": 13.897280966767372,
+            "mape_nonzero_actuals": 48,
+            "zero_actuals": 0
+          },
+          "seasonal_naive_7": {
+            "samples": 48,
+            "mae": 1.2083333333333333,
+            "rmse": 1.6072751268321592,
+            "mape_percent": 18.987713675213673,
+            "wape_percent": 17.522658610271904,
+            "mape_nonzero_actuals": 48,
+            "zero_actuals": 0
+          }
+        }
+      },
+      {
+        "horizon_day": 6,
+        "metrics": {
+          "random_forest": {
+            "samples": 48,
+            "mae": 0.9166666666666666,
+            "rmse": 1.2909944487358056,
+            "mape_percent": 14.48277417027417,
+            "wape_percent": 14.102564102564102,
+            "mape_nonzero_actuals": 48,
+            "zero_actuals": 0
+          },
+          "naive": {
+            "samples": 48,
+            "mae": 1.0416666666666667,
+            "rmse": 1.5942605391424158,
+            "mape_percent": 18.745664058164056,
+            "wape_percent": 16.025641025641026,
+            "mape_nonzero_actuals": 48,
+            "zero_actuals": 0
+          },
+          "moving_average_7": {
+            "samples": 48,
+            "mae": 0.7767857142857143,
+            "rmse": 0.9433350159836918,
+            "mape_percent": 12.643601438244298,
+            "wape_percent": 11.950549450549449,
+            "mape_nonzero_actuals": 48,
+            "zero_actuals": 0
+          },
+          "seasonal_naive_7": {
+            "samples": 48,
+            "mae": 0.9583333333333334,
+            "rmse": 1.3385315336840842,
+            "mape_percent": 15.15063061938062,
+            "wape_percent": 14.743589743589745,
+            "mape_nonzero_actuals": 48,
+            "zero_actuals": 0
+          }
+        }
+      },
+      {
+        "horizon_day": 7,
+        "metrics": {
+          "random_forest": {
+            "samples": 48,
+            "mae": 1.2083333333333333,
+            "rmse": 1.541103500742244,
+            "mape_percent": 17.613905702140997,
+            "wape_percent": 16.909620991253643,
+            "mape_nonzero_actuals": 48,
+            "zero_actuals": 0
+          },
+          "naive": {
+            "samples": 48,
+            "mae": 1.2708333333333333,
+            "rmse": 1.8427786989579984,
+            "mape_percent": 17.80139641812436,
+            "wape_percent": 17.784256559766764,
+            "mape_nonzero_actuals": 48,
+            "zero_actuals": 0
+          },
+          "moving_average_7": {
+            "samples": 48,
+            "mae": 1.0714285714285714,
+            "rmse": 1.4739806808839278,
+            "mape_percent": 14.82683057197238,
+            "wape_percent": 14.993752603082047,
+            "mape_nonzero_actuals": 48,
+            "zero_actuals": 0
+          },
+          "seasonal_naive_7": {
+            "samples": 48,
+            "mae": 1.2708333333333333,
+            "rmse": 1.8427786989579984,
+            "mape_percent": 17.80139641812436,
+            "wape_percent": 17.784256559766764,
+            "mape_nonzero_actuals": 48,
+            "zero_actuals": 0
+          }
+        }
+      }
+    ],
+    "zero_handling": {
+      "mape": "Zero-actual observations are excluded from the MAPE denominator and counted in zero_actuals.",
+      "wape": "WAPE is undefined (null) when the sum of absolute actual demand is zero.",
+      "scale": "MAPE and WAPE are percentages."
+    }
+  },
+  "prediction_records": [
+    {
+      "origin": "2025-10-02",
+      "target_date": "2025-10-03",
+      "horizon_day": 1,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 5.0,
+        "naive": 4.0,
+        "moving_average_7": 4.285714285714286,
+        "seasonal_naive_7": 5.0
+      }
+    },
+    {
+      "origin": "2025-10-02",
+      "target_date": "2025-10-04",
+      "horizon_day": 2,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 3.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 4.0,
+        "moving_average_7": 4.285714285714286,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-10-02",
+      "target_date": "2025-10-05",
+      "horizon_day": 3,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 2.0,
+      "forecasts": {
+        "random_forest": 3.0,
+        "naive": 4.0,
+        "moving_average_7": 4.285714285714286,
+        "seasonal_naive_7": 3.0
+      }
+    },
+    {
+      "origin": "2025-10-02",
+      "target_date": "2025-10-06",
+      "horizon_day": 4,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 5.0,
+        "naive": 4.0,
+        "moving_average_7": 4.285714285714286,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-10-02",
+      "target_date": "2025-10-07",
+      "horizon_day": 5,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 5.0,
+        "naive": 4.0,
+        "moving_average_7": 4.285714285714286,
+        "seasonal_naive_7": 5.0
+      }
+    },
+    {
+      "origin": "2025-10-02",
+      "target_date": "2025-10-08",
+      "horizon_day": 6,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 5.0,
+      "forecasts": {
+        "random_forest": 5.0,
+        "naive": 4.0,
+        "moving_average_7": 4.285714285714286,
+        "seasonal_naive_7": 5.0
+      }
+    },
+    {
+      "origin": "2025-10-02",
+      "target_date": "2025-10-09",
+      "horizon_day": 7,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 3.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 4.0,
+        "moving_average_7": 4.285714285714286,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-10-02",
+      "target_date": "2025-10-03",
+      "horizon_day": 1,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 18.0,
+      "forecasts": {
+        "random_forest": 15.0,
+        "naive": 11.0,
+        "moving_average_7": 11.857142857142858,
+        "seasonal_naive_7": 13.0
+      }
+    },
+    {
+      "origin": "2025-10-02",
+      "target_date": "2025-10-04",
+      "horizon_day": 2,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 8.0,
+      "forecasts": {
+        "random_forest": 11.0,
+        "naive": 11.0,
+        "moving_average_7": 11.857142857142858,
+        "seasonal_naive_7": 11.0
+      }
+    },
+    {
+      "origin": "2025-10-02",
+      "target_date": "2025-10-05",
+      "horizon_day": 3,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 8.0,
+      "forecasts": {
+        "random_forest": 8.0,
+        "naive": 11.0,
+        "moving_average_7": 11.857142857142858,
+        "seasonal_naive_7": 7.0
+      }
+    },
+    {
+      "origin": "2025-10-02",
+      "target_date": "2025-10-06",
+      "horizon_day": 4,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 17.0,
+      "forecasts": {
+        "random_forest": 13.0,
+        "naive": 11.0,
+        "moving_average_7": 11.857142857142858,
+        "seasonal_naive_7": 14.0
+      }
+    },
+    {
+      "origin": "2025-10-02",
+      "target_date": "2025-10-07",
+      "horizon_day": 5,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 14.0,
+      "forecasts": {
+        "random_forest": 14.0,
+        "naive": 11.0,
+        "moving_average_7": 11.857142857142858,
+        "seasonal_naive_7": 13.0
+      }
+    },
+    {
+      "origin": "2025-10-02",
+      "target_date": "2025-10-08",
+      "horizon_day": 6,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 11.0,
+      "forecasts": {
+        "random_forest": 13.0,
+        "naive": 11.0,
+        "moving_average_7": 11.857142857142858,
+        "seasonal_naive_7": 14.0
+      }
+    },
+    {
+      "origin": "2025-10-02",
+      "target_date": "2025-10-09",
+      "horizon_day": 7,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 11.0,
+      "forecasts": {
+        "random_forest": 14.0,
+        "naive": 11.0,
+        "moving_average_7": 11.857142857142858,
+        "seasonal_naive_7": 11.0
+      }
+    },
+    {
+      "origin": "2025-10-02",
+      "target_date": "2025-10-03",
+      "horizon_day": 1,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 4.0,
+        "moving_average_7": 3.142857142857143,
+        "seasonal_naive_7": 3.0
+      }
+    },
+    {
+      "origin": "2025-10-02",
+      "target_date": "2025-10-04",
+      "horizon_day": 2,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 2.0,
+      "forecasts": {
+        "random_forest": 3.0,
+        "naive": 4.0,
+        "moving_average_7": 3.142857142857143,
+        "seasonal_naive_7": 2.0
+      }
+    },
+    {
+      "origin": "2025-10-02",
+      "target_date": "2025-10-05",
+      "horizon_day": 3,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 2.0,
+      "forecasts": {
+        "random_forest": 3.0,
+        "naive": 4.0,
+        "moving_average_7": 3.142857142857143,
+        "seasonal_naive_7": 2.0
+      }
+    },
+    {
+      "origin": "2025-10-02",
+      "target_date": "2025-10-06",
+      "horizon_day": 4,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 3.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 4.0,
+        "moving_average_7": 3.142857142857143,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-10-02",
+      "target_date": "2025-10-07",
+      "horizon_day": 5,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 3.0,
+        "naive": 4.0,
+        "moving_average_7": 3.142857142857143,
+        "seasonal_naive_7": 3.0
+      }
+    },
+    {
+      "origin": "2025-10-02",
+      "target_date": "2025-10-08",
+      "horizon_day": 6,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 3.0,
+      "forecasts": {
+        "random_forest": 3.0,
+        "naive": 4.0,
+        "moving_average_7": 3.142857142857143,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-10-02",
+      "target_date": "2025-10-09",
+      "horizon_day": 7,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 4.0,
+        "moving_average_7": 3.142857142857143,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-10-02",
+      "target_date": "2025-10-03",
+      "horizon_day": 1,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 9.0,
+      "forecasts": {
+        "random_forest": 7.0,
+        "naive": 5.0,
+        "moving_average_7": 6.142857142857143,
+        "seasonal_naive_7": 8.0
+      }
+    },
+    {
+      "origin": "2025-10-02",
+      "target_date": "2025-10-04",
+      "horizon_day": 2,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 5.0,
+        "naive": 5.0,
+        "moving_average_7": 6.142857142857143,
+        "seasonal_naive_7": 5.0
+      }
+    },
+    {
+      "origin": "2025-10-02",
+      "target_date": "2025-10-05",
+      "horizon_day": 3,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 5.0,
+      "forecasts": {
+        "random_forest": 5.0,
+        "naive": 5.0,
+        "moving_average_7": 6.142857142857143,
+        "seasonal_naive_7": 3.0
+      }
+    },
+    {
+      "origin": "2025-10-02",
+      "target_date": "2025-10-06",
+      "horizon_day": 4,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 7.0,
+      "forecasts": {
+        "random_forest": 6.0,
+        "naive": 5.0,
+        "moving_average_7": 6.142857142857143,
+        "seasonal_naive_7": 8.0
+      }
+    },
+    {
+      "origin": "2025-10-02",
+      "target_date": "2025-10-07",
+      "horizon_day": 5,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 6.0,
+      "forecasts": {
+        "random_forest": 6.0,
+        "naive": 5.0,
+        "moving_average_7": 6.142857142857143,
+        "seasonal_naive_7": 8.0
+      }
+    },
+    {
+      "origin": "2025-10-02",
+      "target_date": "2025-10-08",
+      "horizon_day": 6,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 5.0,
+      "forecasts": {
+        "random_forest": 6.0,
+        "naive": 5.0,
+        "moving_average_7": 6.142857142857143,
+        "seasonal_naive_7": 6.0
+      }
+    },
+    {
+      "origin": "2025-10-02",
+      "target_date": "2025-10-09",
+      "horizon_day": 7,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 8.0,
+      "forecasts": {
+        "random_forest": 6.0,
+        "naive": 5.0,
+        "moving_average_7": 6.142857142857143,
+        "seasonal_naive_7": 5.0
+      }
+    },
+    {
+      "origin": "2025-10-09",
+      "target_date": "2025-10-10",
+      "horizon_day": 1,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 5.0,
+        "naive": 3.0,
+        "moving_average_7": 3.5714285714285716,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-10-09",
+      "target_date": "2025-10-11",
+      "horizon_day": 2,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 3.0,
+        "naive": 3.0,
+        "moving_average_7": 3.5714285714285716,
+        "seasonal_naive_7": 3.0
+      }
+    },
+    {
+      "origin": "2025-10-09",
+      "target_date": "2025-10-12",
+      "horizon_day": 3,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 2.0,
+      "forecasts": {
+        "random_forest": 2.0,
+        "naive": 3.0,
+        "moving_average_7": 3.5714285714285716,
+        "seasonal_naive_7": 2.0
+      }
+    },
+    {
+      "origin": "2025-10-09",
+      "target_date": "2025-10-13",
+      "horizon_day": 4,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 6.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 3.0,
+        "moving_average_7": 3.5714285714285716,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-10-09",
+      "target_date": "2025-10-14",
+      "horizon_day": 5,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 3.0,
+        "moving_average_7": 3.5714285714285716,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-10-09",
+      "target_date": "2025-10-15",
+      "horizon_day": 6,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 5.0,
+        "naive": 3.0,
+        "moving_average_7": 3.5714285714285716,
+        "seasonal_naive_7": 5.0
+      }
+    },
+    {
+      "origin": "2025-10-09",
+      "target_date": "2025-10-16",
+      "horizon_day": 7,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 5.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 3.0,
+        "moving_average_7": 3.5714285714285716,
+        "seasonal_naive_7": 3.0
+      }
+    },
+    {
+      "origin": "2025-10-09",
+      "target_date": "2025-10-10",
+      "horizon_day": 1,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 15.0,
+      "forecasts": {
+        "random_forest": 14.0,
+        "naive": 11.0,
+        "moving_average_7": 12.428571428571429,
+        "seasonal_naive_7": 18.0
+      }
+    },
+    {
+      "origin": "2025-10-09",
+      "target_date": "2025-10-11",
+      "horizon_day": 2,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 9.0,
+      "forecasts": {
+        "random_forest": 9.0,
+        "naive": 11.0,
+        "moving_average_7": 12.428571428571429,
+        "seasonal_naive_7": 8.0
+      }
+    },
+    {
+      "origin": "2025-10-09",
+      "target_date": "2025-10-12",
+      "horizon_day": 3,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 8.0,
+      "forecasts": {
+        "random_forest": 8.0,
+        "naive": 11.0,
+        "moving_average_7": 12.428571428571429,
+        "seasonal_naive_7": 8.0
+      }
+    },
+    {
+      "origin": "2025-10-09",
+      "target_date": "2025-10-13",
+      "horizon_day": 4,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 11.0,
+      "forecasts": {
+        "random_forest": 14.0,
+        "naive": 11.0,
+        "moving_average_7": 12.428571428571429,
+        "seasonal_naive_7": 17.0
+      }
+    },
+    {
+      "origin": "2025-10-09",
+      "target_date": "2025-10-14",
+      "horizon_day": 5,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 13.0,
+      "forecasts": {
+        "random_forest": 14.0,
+        "naive": 11.0,
+        "moving_average_7": 12.428571428571429,
+        "seasonal_naive_7": 14.0
+      }
+    },
+    {
+      "origin": "2025-10-09",
+      "target_date": "2025-10-15",
+      "horizon_day": 6,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 11.0,
+      "forecasts": {
+        "random_forest": 14.0,
+        "naive": 11.0,
+        "moving_average_7": 12.428571428571429,
+        "seasonal_naive_7": 11.0
+      }
+    },
+    {
+      "origin": "2025-10-09",
+      "target_date": "2025-10-16",
+      "horizon_day": 7,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 13.0,
+      "forecasts": {
+        "random_forest": 15.0,
+        "naive": 11.0,
+        "moving_average_7": 12.428571428571429,
+        "seasonal_naive_7": 11.0
+      }
+    },
+    {
+      "origin": "2025-10-09",
+      "target_date": "2025-10-10",
+      "horizon_day": 1,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 4.0,
+        "moving_average_7": 3.142857142857143,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-10-09",
+      "target_date": "2025-10-11",
+      "horizon_day": 2,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 3.0,
+      "forecasts": {
+        "random_forest": 2.0,
+        "naive": 4.0,
+        "moving_average_7": 3.142857142857143,
+        "seasonal_naive_7": 2.0
+      }
+    },
+    {
+      "origin": "2025-10-09",
+      "target_date": "2025-10-12",
+      "horizon_day": 3,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 2.0,
+      "forecasts": {
+        "random_forest": 2.0,
+        "naive": 4.0,
+        "moving_average_7": 3.142857142857143,
+        "seasonal_naive_7": 2.0
+      }
+    },
+    {
+      "origin": "2025-10-09",
+      "target_date": "2025-10-13",
+      "horizon_day": 4,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 3.0,
+        "naive": 4.0,
+        "moving_average_7": 3.142857142857143,
+        "seasonal_naive_7": 3.0
+      }
+    },
+    {
+      "origin": "2025-10-09",
+      "target_date": "2025-10-14",
+      "horizon_day": 5,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 3.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 4.0,
+        "moving_average_7": 3.142857142857143,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-10-09",
+      "target_date": "2025-10-15",
+      "horizon_day": 6,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 3.0,
+        "naive": 4.0,
+        "moving_average_7": 3.142857142857143,
+        "seasonal_naive_7": 3.0
+      }
+    },
+    {
+      "origin": "2025-10-09",
+      "target_date": "2025-10-16",
+      "horizon_day": 7,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 3.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 4.0,
+        "moving_average_7": 3.142857142857143,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-10-09",
+      "target_date": "2025-10-10",
+      "horizon_day": 1,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 6.0,
+      "forecasts": {
+        "random_forest": 7.0,
+        "naive": 8.0,
+        "moving_average_7": 6.285714285714286,
+        "seasonal_naive_7": 9.0
+      }
+    },
+    {
+      "origin": "2025-10-09",
+      "target_date": "2025-10-11",
+      "horizon_day": 2,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 6.0,
+      "forecasts": {
+        "random_forest": 5.0,
+        "naive": 8.0,
+        "moving_average_7": 6.285714285714286,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-10-09",
+      "target_date": "2025-10-12",
+      "horizon_day": 3,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 5.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 8.0,
+        "moving_average_7": 6.285714285714286,
+        "seasonal_naive_7": 5.0
+      }
+    },
+    {
+      "origin": "2025-10-09",
+      "target_date": "2025-10-13",
+      "horizon_day": 4,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 8.0,
+      "forecasts": {
+        "random_forest": 7.0,
+        "naive": 8.0,
+        "moving_average_7": 6.285714285714286,
+        "seasonal_naive_7": 7.0
+      }
+    },
+    {
+      "origin": "2025-10-09",
+      "target_date": "2025-10-14",
+      "horizon_day": 5,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 6.0,
+      "forecasts": {
+        "random_forest": 7.0,
+        "naive": 8.0,
+        "moving_average_7": 6.285714285714286,
+        "seasonal_naive_7": 6.0
+      }
+    },
+    {
+      "origin": "2025-10-09",
+      "target_date": "2025-10-15",
+      "horizon_day": 6,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 8.0,
+      "forecasts": {
+        "random_forest": 6.0,
+        "naive": 8.0,
+        "moving_average_7": 6.285714285714286,
+        "seasonal_naive_7": 5.0
+      }
+    },
+    {
+      "origin": "2025-10-09",
+      "target_date": "2025-10-16",
+      "horizon_day": 7,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 7.0,
+      "forecasts": {
+        "random_forest": 6.0,
+        "naive": 8.0,
+        "moving_average_7": 6.285714285714286,
+        "seasonal_naive_7": 8.0
+      }
+    },
+    {
+      "origin": "2025-10-16",
+      "target_date": "2025-10-17",
+      "horizon_day": 1,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 5.0,
+        "moving_average_7": 4.142857142857143,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-10-16",
+      "target_date": "2025-10-18",
+      "horizon_day": 2,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 3.0,
+        "naive": 5.0,
+        "moving_average_7": 4.142857142857143,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-10-16",
+      "target_date": "2025-10-19",
+      "horizon_day": 3,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 3.0,
+      "forecasts": {
+        "random_forest": 2.0,
+        "naive": 5.0,
+        "moving_average_7": 4.142857142857143,
+        "seasonal_naive_7": 2.0
+      }
+    },
+    {
+      "origin": "2025-10-16",
+      "target_date": "2025-10-20",
+      "horizon_day": 4,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 6.0,
+      "forecasts": {
+        "random_forest": 5.0,
+        "naive": 5.0,
+        "moving_average_7": 4.142857142857143,
+        "seasonal_naive_7": 6.0
+      }
+    },
+    {
+      "origin": "2025-10-16",
+      "target_date": "2025-10-21",
+      "horizon_day": 5,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 5.0,
+        "moving_average_7": 4.142857142857143,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-10-16",
+      "target_date": "2025-10-22",
+      "horizon_day": 6,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 5.0,
+        "moving_average_7": 4.142857142857143,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-10-16",
+      "target_date": "2025-10-23",
+      "horizon_day": 7,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 6.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 5.0,
+        "moving_average_7": 4.142857142857143,
+        "seasonal_naive_7": 5.0
+      }
+    },
+    {
+      "origin": "2025-10-16",
+      "target_date": "2025-10-17",
+      "horizon_day": 1,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 16.0,
+      "forecasts": {
+        "random_forest": 15.0,
+        "naive": 13.0,
+        "moving_average_7": 11.428571428571429,
+        "seasonal_naive_7": 15.0
+      }
+    },
+    {
+      "origin": "2025-10-16",
+      "target_date": "2025-10-18",
+      "horizon_day": 2,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 8.0,
+      "forecasts": {
+        "random_forest": 10.0,
+        "naive": 13.0,
+        "moving_average_7": 11.428571428571429,
+        "seasonal_naive_7": 9.0
+      }
+    },
+    {
+      "origin": "2025-10-16",
+      "target_date": "2025-10-19",
+      "horizon_day": 3,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 8.0,
+      "forecasts": {
+        "random_forest": 8.0,
+        "naive": 13.0,
+        "moving_average_7": 11.428571428571429,
+        "seasonal_naive_7": 8.0
+      }
+    },
+    {
+      "origin": "2025-10-16",
+      "target_date": "2025-10-20",
+      "horizon_day": 4,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 16.0,
+      "forecasts": {
+        "random_forest": 12.0,
+        "naive": 13.0,
+        "moving_average_7": 11.428571428571429,
+        "seasonal_naive_7": 11.0
+      }
+    },
+    {
+      "origin": "2025-10-16",
+      "target_date": "2025-10-21",
+      "horizon_day": 5,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 16.0,
+      "forecasts": {
+        "random_forest": 13.0,
+        "naive": 13.0,
+        "moving_average_7": 11.428571428571429,
+        "seasonal_naive_7": 13.0
+      }
+    },
+    {
+      "origin": "2025-10-16",
+      "target_date": "2025-10-22",
+      "horizon_day": 6,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 13.0,
+      "forecasts": {
+        "random_forest": 13.0,
+        "naive": 13.0,
+        "moving_average_7": 11.428571428571429,
+        "seasonal_naive_7": 11.0
+      }
+    },
+    {
+      "origin": "2025-10-16",
+      "target_date": "2025-10-23",
+      "horizon_day": 7,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 13.0,
+      "forecasts": {
+        "random_forest": 14.0,
+        "naive": 13.0,
+        "moving_average_7": 11.428571428571429,
+        "seasonal_naive_7": 13.0
+      }
+    },
+    {
+      "origin": "2025-10-16",
+      "target_date": "2025-10-17",
+      "horizon_day": 1,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 3.0,
+        "moving_average_7": 3.2857142857142856,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-10-16",
+      "target_date": "2025-10-18",
+      "horizon_day": 2,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 3.0,
+      "forecasts": {
+        "random_forest": 2.0,
+        "naive": 3.0,
+        "moving_average_7": 3.2857142857142856,
+        "seasonal_naive_7": 3.0
+      }
+    },
+    {
+      "origin": "2025-10-16",
+      "target_date": "2025-10-19",
+      "horizon_day": 3,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 2.0,
+      "forecasts": {
+        "random_forest": 2.0,
+        "naive": 3.0,
+        "moving_average_7": 3.2857142857142856,
+        "seasonal_naive_7": 2.0
+      }
+    },
+    {
+      "origin": "2025-10-16",
+      "target_date": "2025-10-20",
+      "horizon_day": 4,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 3.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 3.0,
+        "moving_average_7": 3.2857142857142856,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-10-16",
+      "target_date": "2025-10-21",
+      "horizon_day": 5,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 3.0,
+        "moving_average_7": 3.2857142857142856,
+        "seasonal_naive_7": 3.0
+      }
+    },
+    {
+      "origin": "2025-10-16",
+      "target_date": "2025-10-22",
+      "horizon_day": 6,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 3.0,
+        "naive": 3.0,
+        "moving_average_7": 3.2857142857142856,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-10-16",
+      "target_date": "2025-10-23",
+      "horizon_day": 7,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 3.0,
+        "moving_average_7": 3.2857142857142856,
+        "seasonal_naive_7": 3.0
+      }
+    },
+    {
+      "origin": "2025-10-16",
+      "target_date": "2025-10-17",
+      "horizon_day": 1,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 7.0,
+      "forecasts": {
+        "random_forest": 6.0,
+        "naive": 7.0,
+        "moving_average_7": 6.571428571428571,
+        "seasonal_naive_7": 6.0
+      }
+    },
+    {
+      "origin": "2025-10-16",
+      "target_date": "2025-10-18",
+      "horizon_day": 2,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 5.0,
+      "forecasts": {
+        "random_forest": 5.0,
+        "naive": 7.0,
+        "moving_average_7": 6.571428571428571,
+        "seasonal_naive_7": 6.0
+      }
+    },
+    {
+      "origin": "2025-10-16",
+      "target_date": "2025-10-19",
+      "horizon_day": 3,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 5.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 7.0,
+        "moving_average_7": 6.571428571428571,
+        "seasonal_naive_7": 5.0
+      }
+    },
+    {
+      "origin": "2025-10-16",
+      "target_date": "2025-10-20",
+      "horizon_day": 4,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 8.0,
+      "forecasts": {
+        "random_forest": 7.0,
+        "naive": 7.0,
+        "moving_average_7": 6.571428571428571,
+        "seasonal_naive_7": 8.0
+      }
+    },
+    {
+      "origin": "2025-10-16",
+      "target_date": "2025-10-21",
+      "horizon_day": 5,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 7.0,
+      "forecasts": {
+        "random_forest": 7.0,
+        "naive": 7.0,
+        "moving_average_7": 6.571428571428571,
+        "seasonal_naive_7": 6.0
+      }
+    },
+    {
+      "origin": "2025-10-16",
+      "target_date": "2025-10-22",
+      "horizon_day": 6,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 6.0,
+      "forecasts": {
+        "random_forest": 6.0,
+        "naive": 7.0,
+        "moving_average_7": 6.571428571428571,
+        "seasonal_naive_7": 8.0
+      }
+    },
+    {
+      "origin": "2025-10-16",
+      "target_date": "2025-10-23",
+      "horizon_day": 7,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 6.0,
+      "forecasts": {
+        "random_forest": 7.0,
+        "naive": 7.0,
+        "moving_average_7": 6.571428571428571,
+        "seasonal_naive_7": 7.0
+      }
+    },
+    {
+      "origin": "2025-10-23",
+      "target_date": "2025-10-24",
+      "horizon_day": 1,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 6.0,
+        "moving_average_7": 4.428571428571429,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-10-23",
+      "target_date": "2025-10-25",
+      "horizon_day": 2,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 6.0,
+        "moving_average_7": 4.428571428571429,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-10-23",
+      "target_date": "2025-10-26",
+      "horizon_day": 3,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 3.0,
+      "forecasts": {
+        "random_forest": 3.0,
+        "naive": 6.0,
+        "moving_average_7": 4.428571428571429,
+        "seasonal_naive_7": 3.0
+      }
+    },
+    {
+      "origin": "2025-10-23",
+      "target_date": "2025-10-27",
+      "horizon_day": 4,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 5.0,
+        "naive": 6.0,
+        "moving_average_7": 4.428571428571429,
+        "seasonal_naive_7": 6.0
+      }
+    },
+    {
+      "origin": "2025-10-23",
+      "target_date": "2025-10-28",
+      "horizon_day": 5,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 5.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 6.0,
+        "moving_average_7": 4.428571428571429,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-10-23",
+      "target_date": "2025-10-29",
+      "horizon_day": 6,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 6.0,
+        "moving_average_7": 4.428571428571429,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-10-23",
+      "target_date": "2025-10-30",
+      "horizon_day": 7,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 5.0,
+        "naive": 6.0,
+        "moving_average_7": 4.428571428571429,
+        "seasonal_naive_7": 6.0
+      }
+    },
+    {
+      "origin": "2025-10-23",
+      "target_date": "2025-10-24",
+      "horizon_day": 1,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 18.0,
+      "forecasts": {
+        "random_forest": 13.0,
+        "naive": 13.0,
+        "moving_average_7": 12.857142857142858,
+        "seasonal_naive_7": 16.0
+      }
+    },
+    {
+      "origin": "2025-10-23",
+      "target_date": "2025-10-25",
+      "horizon_day": 2,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 13.0,
+      "forecasts": {
+        "random_forest": 10.0,
+        "naive": 13.0,
+        "moving_average_7": 12.857142857142858,
+        "seasonal_naive_7": 8.0
+      }
+    },
+    {
+      "origin": "2025-10-23",
+      "target_date": "2025-10-26",
+      "horizon_day": 3,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 10.0,
+      "forecasts": {
+        "random_forest": 8.0,
+        "naive": 13.0,
+        "moving_average_7": 12.857142857142858,
+        "seasonal_naive_7": 8.0
+      }
+    },
+    {
+      "origin": "2025-10-23",
+      "target_date": "2025-10-27",
+      "horizon_day": 4,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 14.0,
+      "forecasts": {
+        "random_forest": 12.0,
+        "naive": 13.0,
+        "moving_average_7": 12.857142857142858,
+        "seasonal_naive_7": 16.0
+      }
+    },
+    {
+      "origin": "2025-10-23",
+      "target_date": "2025-10-28",
+      "horizon_day": 5,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 12.0,
+      "forecasts": {
+        "random_forest": 14.0,
+        "naive": 13.0,
+        "moving_average_7": 12.857142857142858,
+        "seasonal_naive_7": 16.0
+      }
+    },
+    {
+      "origin": "2025-10-23",
+      "target_date": "2025-10-29",
+      "horizon_day": 6,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 15.0,
+      "forecasts": {
+        "random_forest": 13.0,
+        "naive": 13.0,
+        "moving_average_7": 12.857142857142858,
+        "seasonal_naive_7": 13.0
+      }
+    },
+    {
+      "origin": "2025-10-23",
+      "target_date": "2025-10-30",
+      "horizon_day": 7,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 14.0,
+      "forecasts": {
+        "random_forest": 15.0,
+        "naive": 13.0,
+        "moving_average_7": 12.857142857142858,
+        "seasonal_naive_7": 13.0
+      }
+    },
+    {
+      "origin": "2025-10-23",
+      "target_date": "2025-10-24",
+      "horizon_day": 1,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 3.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 4.0,
+        "moving_average_7": 3.4285714285714284,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-10-23",
+      "target_date": "2025-10-25",
+      "horizon_day": 2,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 3.0,
+      "forecasts": {
+        "random_forest": 3.0,
+        "naive": 4.0,
+        "moving_average_7": 3.4285714285714284,
+        "seasonal_naive_7": 3.0
+      }
+    },
+    {
+      "origin": "2025-10-23",
+      "target_date": "2025-10-26",
+      "horizon_day": 3,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 2.0,
+      "forecasts": {
+        "random_forest": 2.0,
+        "naive": 4.0,
+        "moving_average_7": 3.4285714285714284,
+        "seasonal_naive_7": 2.0
+      }
+    },
+    {
+      "origin": "2025-10-23",
+      "target_date": "2025-10-27",
+      "horizon_day": 4,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 3.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 4.0,
+        "moving_average_7": 3.4285714285714284,
+        "seasonal_naive_7": 3.0
+      }
+    },
+    {
+      "origin": "2025-10-23",
+      "target_date": "2025-10-28",
+      "horizon_day": 5,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 3.0,
+      "forecasts": {
+        "random_forest": 3.0,
+        "naive": 4.0,
+        "moving_average_7": 3.4285714285714284,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-10-23",
+      "target_date": "2025-10-29",
+      "horizon_day": 6,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 4.0,
+        "moving_average_7": 3.4285714285714284,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-10-23",
+      "target_date": "2025-10-30",
+      "horizon_day": 7,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 4.0,
+        "moving_average_7": 3.4285714285714284,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-10-23",
+      "target_date": "2025-10-24",
+      "horizon_day": 1,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 7.0,
+      "forecasts": {
+        "random_forest": 7.0,
+        "naive": 6.0,
+        "moving_average_7": 6.285714285714286,
+        "seasonal_naive_7": 7.0
+      }
+    },
+    {
+      "origin": "2025-10-23",
+      "target_date": "2025-10-25",
+      "horizon_day": 2,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 5.0,
+      "forecasts": {
+        "random_forest": 6.0,
+        "naive": 6.0,
+        "moving_average_7": 6.285714285714286,
+        "seasonal_naive_7": 5.0
+      }
+    },
+    {
+      "origin": "2025-10-23",
+      "target_date": "2025-10-26",
+      "horizon_day": 3,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 5.0,
+      "forecasts": {
+        "random_forest": 5.0,
+        "naive": 6.0,
+        "moving_average_7": 6.285714285714286,
+        "seasonal_naive_7": 5.0
+      }
+    },
+    {
+      "origin": "2025-10-23",
+      "target_date": "2025-10-27",
+      "horizon_day": 4,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 8.0,
+      "forecasts": {
+        "random_forest": 7.0,
+        "naive": 6.0,
+        "moving_average_7": 6.285714285714286,
+        "seasonal_naive_7": 8.0
+      }
+    },
+    {
+      "origin": "2025-10-23",
+      "target_date": "2025-10-28",
+      "horizon_day": 5,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 5.0,
+      "forecasts": {
+        "random_forest": 6.0,
+        "naive": 6.0,
+        "moving_average_7": 6.285714285714286,
+        "seasonal_naive_7": 7.0
+      }
+    },
+    {
+      "origin": "2025-10-23",
+      "target_date": "2025-10-29",
+      "horizon_day": 6,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 7.0,
+      "forecasts": {
+        "random_forest": 6.0,
+        "naive": 6.0,
+        "moving_average_7": 6.285714285714286,
+        "seasonal_naive_7": 6.0
+      }
+    },
+    {
+      "origin": "2025-10-23",
+      "target_date": "2025-10-30",
+      "horizon_day": 7,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 6.0,
+      "forecasts": {
+        "random_forest": 7.0,
+        "naive": 6.0,
+        "moving_average_7": 6.285714285714286,
+        "seasonal_naive_7": 6.0
+      }
+    },
+    {
+      "origin": "2025-10-30",
+      "target_date": "2025-10-31",
+      "horizon_day": 1,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 4.0,
+        "moving_average_7": 4.0,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-10-30",
+      "target_date": "2025-11-01",
+      "horizon_day": 2,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 4.0,
+        "moving_average_7": 4.0,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-10-30",
+      "target_date": "2025-11-02",
+      "horizon_day": 3,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 2.0,
+      "forecasts": {
+        "random_forest": 2.0,
+        "naive": 4.0,
+        "moving_average_7": 4.0,
+        "seasonal_naive_7": 3.0
+      }
+    },
+    {
+      "origin": "2025-10-30",
+      "target_date": "2025-11-03",
+      "horizon_day": 4,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 5.0,
+        "naive": 4.0,
+        "moving_average_7": 4.0,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-10-30",
+      "target_date": "2025-11-04",
+      "horizon_day": 5,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 4.0,
+        "moving_average_7": 4.0,
+        "seasonal_naive_7": 5.0
+      }
+    },
+    {
+      "origin": "2025-10-30",
+      "target_date": "2025-11-05",
+      "horizon_day": 6,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 4.0,
+        "moving_average_7": 4.0,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-10-30",
+      "target_date": "2025-11-06",
+      "horizon_day": 7,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 4.0,
+        "moving_average_7": 4.0,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-10-30",
+      "target_date": "2025-10-31",
+      "horizon_day": 1,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 17.0,
+      "forecasts": {
+        "random_forest": 13.0,
+        "naive": 14.0,
+        "moving_average_7": 13.714285714285714,
+        "seasonal_naive_7": 18.0
+      }
+    },
+    {
+      "origin": "2025-10-30",
+      "target_date": "2025-11-01",
+      "horizon_day": 2,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 9.0,
+      "forecasts": {
+        "random_forest": 10.0,
+        "naive": 14.0,
+        "moving_average_7": 13.714285714285714,
+        "seasonal_naive_7": 13.0
+      }
+    },
+    {
+      "origin": "2025-10-30",
+      "target_date": "2025-11-02",
+      "horizon_day": 3,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 9.0,
+      "forecasts": {
+        "random_forest": 8.0,
+        "naive": 14.0,
+        "moving_average_7": 13.714285714285714,
+        "seasonal_naive_7": 10.0
+      }
+    },
+    {
+      "origin": "2025-10-30",
+      "target_date": "2025-11-03",
+      "horizon_day": 4,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 17.0,
+      "forecasts": {
+        "random_forest": 14.0,
+        "naive": 14.0,
+        "moving_average_7": 13.714285714285714,
+        "seasonal_naive_7": 14.0
+      }
+    },
+    {
+      "origin": "2025-10-30",
+      "target_date": "2025-11-04",
+      "horizon_day": 5,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 14.0,
+      "forecasts": {
+        "random_forest": 14.0,
+        "naive": 14.0,
+        "moving_average_7": 13.714285714285714,
+        "seasonal_naive_7": 12.0
+      }
+    },
+    {
+      "origin": "2025-10-30",
+      "target_date": "2025-11-05",
+      "horizon_day": 6,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 13.0,
+      "forecasts": {
+        "random_forest": 13.0,
+        "naive": 14.0,
+        "moving_average_7": 13.714285714285714,
+        "seasonal_naive_7": 15.0
+      }
+    },
+    {
+      "origin": "2025-10-30",
+      "target_date": "2025-11-06",
+      "horizon_day": 7,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 14.0,
+      "forecasts": {
+        "random_forest": 14.0,
+        "naive": 14.0,
+        "moving_average_7": 13.714285714285714,
+        "seasonal_naive_7": 14.0
+      }
+    },
+    {
+      "origin": "2025-10-30",
+      "target_date": "2025-10-31",
+      "horizon_day": 1,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 3.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 4.0,
+        "moving_average_7": 3.142857142857143,
+        "seasonal_naive_7": 3.0
+      }
+    },
+    {
+      "origin": "2025-10-30",
+      "target_date": "2025-11-01",
+      "horizon_day": 2,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 2.0,
+      "forecasts": {
+        "random_forest": 3.0,
+        "naive": 4.0,
+        "moving_average_7": 3.142857142857143,
+        "seasonal_naive_7": 3.0
+      }
+    },
+    {
+      "origin": "2025-10-30",
+      "target_date": "2025-11-02",
+      "horizon_day": 3,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 2.0,
+      "forecasts": {
+        "random_forest": 2.0,
+        "naive": 4.0,
+        "moving_average_7": 3.142857142857143,
+        "seasonal_naive_7": 2.0
+      }
+    },
+    {
+      "origin": "2025-10-30",
+      "target_date": "2025-11-03",
+      "horizon_day": 4,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 3.0,
+        "naive": 4.0,
+        "moving_average_7": 3.142857142857143,
+        "seasonal_naive_7": 3.0
+      }
+    },
+    {
+      "origin": "2025-10-30",
+      "target_date": "2025-11-04",
+      "horizon_day": 5,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 4.0,
+        "moving_average_7": 3.142857142857143,
+        "seasonal_naive_7": 3.0
+      }
+    },
+    {
+      "origin": "2025-10-30",
+      "target_date": "2025-11-05",
+      "horizon_day": 6,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 3.0,
+        "naive": 4.0,
+        "moving_average_7": 3.142857142857143,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-10-30",
+      "target_date": "2025-11-06",
+      "horizon_day": 7,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 3.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 4.0,
+        "moving_average_7": 3.142857142857143,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-10-30",
+      "target_date": "2025-10-31",
+      "horizon_day": 1,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 8.0,
+      "forecasts": {
+        "random_forest": 8.0,
+        "naive": 6.0,
+        "moving_average_7": 6.142857142857143,
+        "seasonal_naive_7": 7.0
+      }
+    },
+    {
+      "origin": "2025-10-30",
+      "target_date": "2025-11-01",
+      "horizon_day": 2,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 6.0,
+      "forecasts": {
+        "random_forest": 5.0,
+        "naive": 6.0,
+        "moving_average_7": 6.142857142857143,
+        "seasonal_naive_7": 5.0
+      }
+    },
+    {
+      "origin": "2025-10-30",
+      "target_date": "2025-11-02",
+      "horizon_day": 3,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 5.0,
+      "forecasts": {
+        "random_forest": 5.0,
+        "naive": 6.0,
+        "moving_average_7": 6.142857142857143,
+        "seasonal_naive_7": 5.0
+      }
+    },
+    {
+      "origin": "2025-10-30",
+      "target_date": "2025-11-03",
+      "horizon_day": 4,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 8.0,
+      "forecasts": {
+        "random_forest": 8.0,
+        "naive": 6.0,
+        "moving_average_7": 6.142857142857143,
+        "seasonal_naive_7": 8.0
+      }
+    },
+    {
+      "origin": "2025-10-30",
+      "target_date": "2025-11-04",
+      "horizon_day": 5,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 6.0,
+      "forecasts": {
+        "random_forest": 6.0,
+        "naive": 6.0,
+        "moving_average_7": 6.142857142857143,
+        "seasonal_naive_7": 5.0
+      }
+    },
+    {
+      "origin": "2025-10-30",
+      "target_date": "2025-11-05",
+      "horizon_day": 6,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 6.0,
+      "forecasts": {
+        "random_forest": 7.0,
+        "naive": 6.0,
+        "moving_average_7": 6.142857142857143,
+        "seasonal_naive_7": 7.0
+      }
+    },
+    {
+      "origin": "2025-10-30",
+      "target_date": "2025-11-06",
+      "horizon_day": 7,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 8.0,
+      "forecasts": {
+        "random_forest": 7.0,
+        "naive": 6.0,
+        "moving_average_7": 6.142857142857143,
+        "seasonal_naive_7": 6.0
+      }
+    },
+    {
+      "origin": "2025-11-06",
+      "target_date": "2025-11-07",
+      "horizon_day": 1,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 5.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 4.0,
+        "moving_average_7": 3.7142857142857144,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-11-06",
+      "target_date": "2025-11-08",
+      "horizon_day": 2,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 4.0,
+        "moving_average_7": 3.7142857142857144,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-11-06",
+      "target_date": "2025-11-09",
+      "horizon_day": 3,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 3.0,
+      "forecasts": {
+        "random_forest": 2.0,
+        "naive": 4.0,
+        "moving_average_7": 3.7142857142857144,
+        "seasonal_naive_7": 2.0
+      }
+    },
+    {
+      "origin": "2025-11-06",
+      "target_date": "2025-11-10",
+      "horizon_day": 4,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 5.0,
+        "naive": 4.0,
+        "moving_average_7": 3.7142857142857144,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-11-06",
+      "target_date": "2025-11-11",
+      "horizon_day": 5,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 4.0,
+        "moving_average_7": 3.7142857142857144,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-11-06",
+      "target_date": "2025-11-12",
+      "horizon_day": 6,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 4.0,
+        "moving_average_7": 3.7142857142857144,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-11-06",
+      "target_date": "2025-11-13",
+      "horizon_day": 7,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 5.0,
+        "naive": 4.0,
+        "moving_average_7": 3.7142857142857144,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-11-06",
+      "target_date": "2025-11-07",
+      "horizon_day": 1,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 16.0,
+      "forecasts": {
+        "random_forest": 15.0,
+        "naive": 14.0,
+        "moving_average_7": 13.285714285714286,
+        "seasonal_naive_7": 17.0
+      }
+    },
+    {
+      "origin": "2025-11-06",
+      "target_date": "2025-11-08",
+      "horizon_day": 2,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 11.0,
+      "forecasts": {
+        "random_forest": 10.0,
+        "naive": 14.0,
+        "moving_average_7": 13.285714285714286,
+        "seasonal_naive_7": 9.0
+      }
+    },
+    {
+      "origin": "2025-11-06",
+      "target_date": "2025-11-09",
+      "horizon_day": 3,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 9.0,
+      "forecasts": {
+        "random_forest": 9.0,
+        "naive": 14.0,
+        "moving_average_7": 13.285714285714286,
+        "seasonal_naive_7": 9.0
+      }
+    },
+    {
+      "origin": "2025-11-06",
+      "target_date": "2025-11-10",
+      "horizon_day": 4,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 11.0,
+      "forecasts": {
+        "random_forest": 14.0,
+        "naive": 14.0,
+        "moving_average_7": 13.285714285714286,
+        "seasonal_naive_7": 17.0
+      }
+    },
+    {
+      "origin": "2025-11-06",
+      "target_date": "2025-11-11",
+      "horizon_day": 5,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 10.0,
+      "forecasts": {
+        "random_forest": 13.0,
+        "naive": 14.0,
+        "moving_average_7": 13.285714285714286,
+        "seasonal_naive_7": 14.0
+      }
+    },
+    {
+      "origin": "2025-11-06",
+      "target_date": "2025-11-12",
+      "horizon_day": 6,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 15.0,
+      "forecasts": {
+        "random_forest": 14.0,
+        "naive": 14.0,
+        "moving_average_7": 13.285714285714286,
+        "seasonal_naive_7": 13.0
+      }
+    },
+    {
+      "origin": "2025-11-06",
+      "target_date": "2025-11-13",
+      "horizon_day": 7,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 11.0,
+      "forecasts": {
+        "random_forest": 13.0,
+        "naive": 14.0,
+        "moving_average_7": 13.285714285714286,
+        "seasonal_naive_7": 14.0
+      }
+    },
+    {
+      "origin": "2025-11-06",
+      "target_date": "2025-11-07",
+      "horizon_day": 1,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 3.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 3.0,
+        "moving_average_7": 3.142857142857143,
+        "seasonal_naive_7": 3.0
+      }
+    },
+    {
+      "origin": "2025-11-06",
+      "target_date": "2025-11-08",
+      "horizon_day": 2,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 3.0,
+      "forecasts": {
+        "random_forest": 3.0,
+        "naive": 3.0,
+        "moving_average_7": 3.142857142857143,
+        "seasonal_naive_7": 2.0
+      }
+    },
+    {
+      "origin": "2025-11-06",
+      "target_date": "2025-11-09",
+      "horizon_day": 3,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 3.0,
+      "forecasts": {
+        "random_forest": 2.0,
+        "naive": 3.0,
+        "moving_average_7": 3.142857142857143,
+        "seasonal_naive_7": 2.0
+      }
+    },
+    {
+      "origin": "2025-11-06",
+      "target_date": "2025-11-10",
+      "horizon_day": 4,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 3.0,
+      "forecasts": {
+        "random_forest": 3.0,
+        "naive": 3.0,
+        "moving_average_7": 3.142857142857143,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-11-06",
+      "target_date": "2025-11-11",
+      "horizon_day": 5,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 3.0,
+      "forecasts": {
+        "random_forest": 3.0,
+        "naive": 3.0,
+        "moving_average_7": 3.142857142857143,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-11-06",
+      "target_date": "2025-11-12",
+      "horizon_day": 6,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 3.0,
+        "moving_average_7": 3.142857142857143,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-11-06",
+      "target_date": "2025-11-13",
+      "horizon_day": 7,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 3.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 3.0,
+        "moving_average_7": 3.142857142857143,
+        "seasonal_naive_7": 3.0
+      }
+    },
+    {
+      "origin": "2025-11-06",
+      "target_date": "2025-11-07",
+      "horizon_day": 1,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 7.0,
+      "forecasts": {
+        "random_forest": 7.0,
+        "naive": 8.0,
+        "moving_average_7": 6.714285714285714,
+        "seasonal_naive_7": 8.0
+      }
+    },
+    {
+      "origin": "2025-11-06",
+      "target_date": "2025-11-08",
+      "horizon_day": 2,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 7.0,
+      "forecasts": {
+        "random_forest": 5.0,
+        "naive": 8.0,
+        "moving_average_7": 6.714285714285714,
+        "seasonal_naive_7": 6.0
+      }
+    },
+    {
+      "origin": "2025-11-06",
+      "target_date": "2025-11-09",
+      "horizon_day": 3,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 5.0,
+        "naive": 8.0,
+        "moving_average_7": 6.714285714285714,
+        "seasonal_naive_7": 5.0
+      }
+    },
+    {
+      "origin": "2025-11-06",
+      "target_date": "2025-11-10",
+      "horizon_day": 4,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 8.0,
+      "forecasts": {
+        "random_forest": 8.0,
+        "naive": 8.0,
+        "moving_average_7": 6.714285714285714,
+        "seasonal_naive_7": 8.0
+      }
+    },
+    {
+      "origin": "2025-11-06",
+      "target_date": "2025-11-11",
+      "horizon_day": 5,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 6.0,
+      "forecasts": {
+        "random_forest": 7.0,
+        "naive": 8.0,
+        "moving_average_7": 6.714285714285714,
+        "seasonal_naive_7": 6.0
+      }
+    },
+    {
+      "origin": "2025-11-06",
+      "target_date": "2025-11-12",
+      "horizon_day": 6,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 5.0,
+      "forecasts": {
+        "random_forest": 6.0,
+        "naive": 8.0,
+        "moving_average_7": 6.714285714285714,
+        "seasonal_naive_7": 6.0
+      }
+    },
+    {
+      "origin": "2025-11-06",
+      "target_date": "2025-11-13",
+      "horizon_day": 7,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 7.0,
+      "forecasts": {
+        "random_forest": 6.0,
+        "naive": 8.0,
+        "moving_average_7": 6.714285714285714,
+        "seasonal_naive_7": 8.0
+      }
+    },
+    {
+      "origin": "2025-11-13",
+      "target_date": "2025-11-14",
+      "horizon_day": 1,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 5.0,
+      "forecasts": {
+        "random_forest": 5.0,
+        "naive": 4.0,
+        "moving_average_7": 4.0,
+        "seasonal_naive_7": 5.0
+      }
+    },
+    {
+      "origin": "2025-11-13",
+      "target_date": "2025-11-15",
+      "horizon_day": 2,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 4.0,
+        "moving_average_7": 4.0,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-11-13",
+      "target_date": "2025-11-16",
+      "horizon_day": 3,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 3.0,
+      "forecasts": {
+        "random_forest": 3.0,
+        "naive": 4.0,
+        "moving_average_7": 4.0,
+        "seasonal_naive_7": 3.0
+      }
+    },
+    {
+      "origin": "2025-11-13",
+      "target_date": "2025-11-17",
+      "horizon_day": 4,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 4.0,
+        "moving_average_7": 4.0,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-11-13",
+      "target_date": "2025-11-18",
+      "horizon_day": 5,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 5.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 4.0,
+        "moving_average_7": 4.0,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-11-13",
+      "target_date": "2025-11-19",
+      "horizon_day": 6,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 4.0,
+        "moving_average_7": 4.0,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-11-13",
+      "target_date": "2025-11-20",
+      "horizon_day": 7,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 4.0,
+        "moving_average_7": 4.0,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-11-13",
+      "target_date": "2025-11-14",
+      "horizon_day": 1,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 16.0,
+      "forecasts": {
+        "random_forest": 15.0,
+        "naive": 11.0,
+        "moving_average_7": 11.857142857142858,
+        "seasonal_naive_7": 16.0
+      }
+    },
+    {
+      "origin": "2025-11-13",
+      "target_date": "2025-11-15",
+      "horizon_day": 2,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 13.0,
+      "forecasts": {
+        "random_forest": 9.0,
+        "naive": 11.0,
+        "moving_average_7": 11.857142857142858,
+        "seasonal_naive_7": 11.0
+      }
+    },
+    {
+      "origin": "2025-11-13",
+      "target_date": "2025-11-16",
+      "horizon_day": 3,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 7.0,
+      "forecasts": {
+        "random_forest": 7.0,
+        "naive": 11.0,
+        "moving_average_7": 11.857142857142858,
+        "seasonal_naive_7": 9.0
+      }
+    },
+    {
+      "origin": "2025-11-13",
+      "target_date": "2025-11-17",
+      "horizon_day": 4,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 17.0,
+      "forecasts": {
+        "random_forest": 14.0,
+        "naive": 11.0,
+        "moving_average_7": 11.857142857142858,
+        "seasonal_naive_7": 11.0
+      }
+    },
+    {
+      "origin": "2025-11-13",
+      "target_date": "2025-11-18",
+      "horizon_day": 5,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 10.0,
+      "forecasts": {
+        "random_forest": 13.0,
+        "naive": 11.0,
+        "moving_average_7": 11.857142857142858,
+        "seasonal_naive_7": 10.0
+      }
+    },
+    {
+      "origin": "2025-11-13",
+      "target_date": "2025-11-19",
+      "horizon_day": 6,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 11.0,
+      "forecasts": {
+        "random_forest": 14.0,
+        "naive": 11.0,
+        "moving_average_7": 11.857142857142858,
+        "seasonal_naive_7": 15.0
+      }
+    },
+    {
+      "origin": "2025-11-13",
+      "target_date": "2025-11-20",
+      "horizon_day": 7,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 17.0,
+      "forecasts": {
+        "random_forest": 13.0,
+        "naive": 11.0,
+        "moving_average_7": 11.857142857142858,
+        "seasonal_naive_7": 11.0
+      }
+    },
+    {
+      "origin": "2025-11-13",
+      "target_date": "2025-11-14",
+      "horizon_day": 1,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 3.0,
+        "naive": 3.0,
+        "moving_average_7": 3.142857142857143,
+        "seasonal_naive_7": 3.0
+      }
+    },
+    {
+      "origin": "2025-11-13",
+      "target_date": "2025-11-15",
+      "horizon_day": 2,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 3.0,
+      "forecasts": {
+        "random_forest": 3.0,
+        "naive": 3.0,
+        "moving_average_7": 3.142857142857143,
+        "seasonal_naive_7": 3.0
+      }
+    },
+    {
+      "origin": "2025-11-13",
+      "target_date": "2025-11-16",
+      "horizon_day": 3,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 2.0,
+      "forecasts": {
+        "random_forest": 2.0,
+        "naive": 3.0,
+        "moving_average_7": 3.142857142857143,
+        "seasonal_naive_7": 3.0
+      }
+    },
+    {
+      "origin": "2025-11-13",
+      "target_date": "2025-11-17",
+      "horizon_day": 4,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 3.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 3.0,
+        "moving_average_7": 3.142857142857143,
+        "seasonal_naive_7": 3.0
+      }
+    },
+    {
+      "origin": "2025-11-13",
+      "target_date": "2025-11-18",
+      "horizon_day": 5,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 3.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 3.0,
+        "moving_average_7": 3.142857142857143,
+        "seasonal_naive_7": 3.0
+      }
+    },
+    {
+      "origin": "2025-11-13",
+      "target_date": "2025-11-19",
+      "horizon_day": 6,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 3.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 3.0,
+        "moving_average_7": 3.142857142857143,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-11-13",
+      "target_date": "2025-11-20",
+      "horizon_day": 7,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 3.0,
+        "naive": 3.0,
+        "moving_average_7": 3.142857142857143,
+        "seasonal_naive_7": 3.0
+      }
+    },
+    {
+      "origin": "2025-11-13",
+      "target_date": "2025-11-14",
+      "horizon_day": 1,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 9.0,
+      "forecasts": {
+        "random_forest": 6.0,
+        "naive": 7.0,
+        "moving_average_7": 6.285714285714286,
+        "seasonal_naive_7": 7.0
+      }
+    },
+    {
+      "origin": "2025-11-13",
+      "target_date": "2025-11-15",
+      "horizon_day": 2,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 5.0,
+      "forecasts": {
+        "random_forest": 6.0,
+        "naive": 7.0,
+        "moving_average_7": 6.285714285714286,
+        "seasonal_naive_7": 7.0
+      }
+    },
+    {
+      "origin": "2025-11-13",
+      "target_date": "2025-11-16",
+      "horizon_day": 3,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 5.0,
+        "naive": 7.0,
+        "moving_average_7": 6.285714285714286,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-11-13",
+      "target_date": "2025-11-17",
+      "horizon_day": 4,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 6.0,
+      "forecasts": {
+        "random_forest": 8.0,
+        "naive": 7.0,
+        "moving_average_7": 6.285714285714286,
+        "seasonal_naive_7": 8.0
+      }
+    },
+    {
+      "origin": "2025-11-13",
+      "target_date": "2025-11-18",
+      "horizon_day": 5,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 5.0,
+      "forecasts": {
+        "random_forest": 6.0,
+        "naive": 7.0,
+        "moving_average_7": 6.285714285714286,
+        "seasonal_naive_7": 6.0
+      }
+    },
+    {
+      "origin": "2025-11-13",
+      "target_date": "2025-11-19",
+      "horizon_day": 6,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 7.0,
+      "forecasts": {
+        "random_forest": 6.0,
+        "naive": 7.0,
+        "moving_average_7": 6.285714285714286,
+        "seasonal_naive_7": 5.0
+      }
+    },
+    {
+      "origin": "2025-11-13",
+      "target_date": "2025-11-20",
+      "horizon_day": 7,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 5.0,
+      "forecasts": {
+        "random_forest": 7.0,
+        "naive": 7.0,
+        "moving_average_7": 6.285714285714286,
+        "seasonal_naive_7": 7.0
+      }
+    },
+    {
+      "origin": "2025-11-20",
+      "target_date": "2025-11-21",
+      "horizon_day": 1,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 5.0,
+      "forecasts": {
+        "random_forest": 5.0,
+        "naive": 4.0,
+        "moving_average_7": 4.142857142857143,
+        "seasonal_naive_7": 5.0
+      }
+    },
+    {
+      "origin": "2025-11-20",
+      "target_date": "2025-11-22",
+      "horizon_day": 2,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 4.0,
+        "moving_average_7": 4.142857142857143,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-11-20",
+      "target_date": "2025-11-23",
+      "horizon_day": 3,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 3.0,
+      "forecasts": {
+        "random_forest": 3.0,
+        "naive": 4.0,
+        "moving_average_7": 4.142857142857143,
+        "seasonal_naive_7": 3.0
+      }
+    },
+    {
+      "origin": "2025-11-20",
+      "target_date": "2025-11-24",
+      "horizon_day": 4,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 4.0,
+        "moving_average_7": 4.142857142857143,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-11-20",
+      "target_date": "2025-11-25",
+      "horizon_day": 5,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 3.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 4.0,
+        "moving_average_7": 4.142857142857143,
+        "seasonal_naive_7": 5.0
+      }
+    },
+    {
+      "origin": "2025-11-20",
+      "target_date": "2025-11-26",
+      "horizon_day": 6,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 5.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 4.0,
+        "moving_average_7": 4.142857142857143,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-11-20",
+      "target_date": "2025-11-27",
+      "horizon_day": 7,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 5.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 4.0,
+        "moving_average_7": 4.142857142857143,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-11-20",
+      "target_date": "2025-11-21",
+      "horizon_day": 1,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 16.0,
+      "forecasts": {
+        "random_forest": 15.0,
+        "naive": 17.0,
+        "moving_average_7": 13.0,
+        "seasonal_naive_7": 16.0
+      }
+    },
+    {
+      "origin": "2025-11-20",
+      "target_date": "2025-11-22",
+      "horizon_day": 2,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 9.0,
+      "forecasts": {
+        "random_forest": 10.0,
+        "naive": 17.0,
+        "moving_average_7": 13.0,
+        "seasonal_naive_7": 13.0
+      }
+    },
+    {
+      "origin": "2025-11-20",
+      "target_date": "2025-11-23",
+      "horizon_day": 3,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 7.0,
+      "forecasts": {
+        "random_forest": 8.0,
+        "naive": 17.0,
+        "moving_average_7": 13.0,
+        "seasonal_naive_7": 7.0
+      }
+    },
+    {
+      "origin": "2025-11-20",
+      "target_date": "2025-11-24",
+      "horizon_day": 4,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 11.0,
+      "forecasts": {
+        "random_forest": 12.0,
+        "naive": 17.0,
+        "moving_average_7": 13.0,
+        "seasonal_naive_7": 17.0
+      }
+    },
+    {
+      "origin": "2025-11-20",
+      "target_date": "2025-11-25",
+      "horizon_day": 5,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 15.0,
+      "forecasts": {
+        "random_forest": 14.0,
+        "naive": 17.0,
+        "moving_average_7": 13.0,
+        "seasonal_naive_7": 10.0
+      }
+    },
+    {
+      "origin": "2025-11-20",
+      "target_date": "2025-11-26",
+      "horizon_day": 6,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 12.0,
+      "forecasts": {
+        "random_forest": 12.0,
+        "naive": 17.0,
+        "moving_average_7": 13.0,
+        "seasonal_naive_7": 11.0
+      }
+    },
+    {
+      "origin": "2025-11-20",
+      "target_date": "2025-11-27",
+      "horizon_day": 7,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 15.0,
+      "forecasts": {
+        "random_forest": 12.0,
+        "naive": 17.0,
+        "moving_average_7": 13.0,
+        "seasonal_naive_7": 17.0
+      }
+    },
+    {
+      "origin": "2025-11-20",
+      "target_date": "2025-11-21",
+      "horizon_day": 1,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 3.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 4.0,
+        "moving_average_7": 3.142857142857143,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-11-20",
+      "target_date": "2025-11-22",
+      "horizon_day": 2,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 3.0,
+      "forecasts": {
+        "random_forest": 3.0,
+        "naive": 4.0,
+        "moving_average_7": 3.142857142857143,
+        "seasonal_naive_7": 3.0
+      }
+    },
+    {
+      "origin": "2025-11-20",
+      "target_date": "2025-11-23",
+      "horizon_day": 3,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 2.0,
+      "forecasts": {
+        "random_forest": 2.0,
+        "naive": 4.0,
+        "moving_average_7": 3.142857142857143,
+        "seasonal_naive_7": 2.0
+      }
+    },
+    {
+      "origin": "2025-11-20",
+      "target_date": "2025-11-24",
+      "horizon_day": 4,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 4.0,
+        "moving_average_7": 3.142857142857143,
+        "seasonal_naive_7": 3.0
+      }
+    },
+    {
+      "origin": "2025-11-20",
+      "target_date": "2025-11-25",
+      "horizon_day": 5,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 3.0,
+        "naive": 4.0,
+        "moving_average_7": 3.142857142857143,
+        "seasonal_naive_7": 3.0
+      }
+    },
+    {
+      "origin": "2025-11-20",
+      "target_date": "2025-11-26",
+      "horizon_day": 6,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 3.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 4.0,
+        "moving_average_7": 3.142857142857143,
+        "seasonal_naive_7": 3.0
+      }
+    },
+    {
+      "origin": "2025-11-20",
+      "target_date": "2025-11-27",
+      "horizon_day": 7,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 3.0,
+        "naive": 4.0,
+        "moving_average_7": 3.142857142857143,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-11-20",
+      "target_date": "2025-11-21",
+      "horizon_day": 1,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 9.0,
+      "forecasts": {
+        "random_forest": 8.0,
+        "naive": 5.0,
+        "moving_average_7": 5.857142857142857,
+        "seasonal_naive_7": 9.0
+      }
+    },
+    {
+      "origin": "2025-11-20",
+      "target_date": "2025-11-22",
+      "horizon_day": 2,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 6.0,
+      "forecasts": {
+        "random_forest": 6.0,
+        "naive": 5.0,
+        "moving_average_7": 5.857142857142857,
+        "seasonal_naive_7": 5.0
+      }
+    },
+    {
+      "origin": "2025-11-20",
+      "target_date": "2025-11-23",
+      "horizon_day": 3,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 5.0,
+      "forecasts": {
+        "random_forest": 5.0,
+        "naive": 5.0,
+        "moving_average_7": 5.857142857142857,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-11-20",
+      "target_date": "2025-11-24",
+      "horizon_day": 4,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 7.0,
+      "forecasts": {
+        "random_forest": 8.0,
+        "naive": 5.0,
+        "moving_average_7": 5.857142857142857,
+        "seasonal_naive_7": 6.0
+      }
+    },
+    {
+      "origin": "2025-11-20",
+      "target_date": "2025-11-25",
+      "horizon_day": 5,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 6.0,
+      "forecasts": {
+        "random_forest": 6.0,
+        "naive": 5.0,
+        "moving_average_7": 5.857142857142857,
+        "seasonal_naive_7": 5.0
+      }
+    },
+    {
+      "origin": "2025-11-20",
+      "target_date": "2025-11-26",
+      "horizon_day": 6,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 5.0,
+      "forecasts": {
+        "random_forest": 7.0,
+        "naive": 5.0,
+        "moving_average_7": 5.857142857142857,
+        "seasonal_naive_7": 7.0
+      }
+    },
+    {
+      "origin": "2025-11-20",
+      "target_date": "2025-11-27",
+      "horizon_day": 7,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 8.0,
+      "forecasts": {
+        "random_forest": 6.0,
+        "naive": 5.0,
+        "moving_average_7": 5.857142857142857,
+        "seasonal_naive_7": 5.0
+      }
+    },
+    {
+      "origin": "2025-11-27",
+      "target_date": "2025-11-28",
+      "horizon_day": 1,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 5.0,
+      "forecasts": {
+        "random_forest": 5.0,
+        "naive": 5.0,
+        "moving_average_7": 4.142857142857143,
+        "seasonal_naive_7": 5.0
+      }
+    },
+    {
+      "origin": "2025-11-27",
+      "target_date": "2025-11-29",
+      "horizon_day": 2,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 5.0,
+        "moving_average_7": 4.142857142857143,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-11-27",
+      "target_date": "2025-11-30",
+      "horizon_day": 3,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 3.0,
+        "naive": 5.0,
+        "moving_average_7": 4.142857142857143,
+        "seasonal_naive_7": 3.0
+      }
+    },
+    {
+      "origin": "2025-11-27",
+      "target_date": "2025-12-01",
+      "horizon_day": 4,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 5.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 5.0,
+        "moving_average_7": 4.142857142857143,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-11-27",
+      "target_date": "2025-12-02",
+      "horizon_day": 5,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 5.0,
+        "moving_average_7": 4.142857142857143,
+        "seasonal_naive_7": 3.0
+      }
+    },
+    {
+      "origin": "2025-11-27",
+      "target_date": "2025-12-03",
+      "horizon_day": 6,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 5.0,
+        "moving_average_7": 4.142857142857143,
+        "seasonal_naive_7": 5.0
+      }
+    },
+    {
+      "origin": "2025-11-27",
+      "target_date": "2025-12-04",
+      "horizon_day": 7,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 5.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 5.0,
+        "moving_average_7": 4.142857142857143,
+        "seasonal_naive_7": 5.0
+      }
+    },
+    {
+      "origin": "2025-11-27",
+      "target_date": "2025-11-28",
+      "horizon_day": 1,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 15.0,
+      "forecasts": {
+        "random_forest": 16.0,
+        "naive": 15.0,
+        "moving_average_7": 12.142857142857142,
+        "seasonal_naive_7": 16.0
+      }
+    },
+    {
+      "origin": "2025-11-27",
+      "target_date": "2025-11-29",
+      "horizon_day": 2,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 14.0,
+      "forecasts": {
+        "random_forest": 10.0,
+        "naive": 15.0,
+        "moving_average_7": 12.142857142857142,
+        "seasonal_naive_7": 9.0
+      }
+    },
+    {
+      "origin": "2025-11-27",
+      "target_date": "2025-11-30",
+      "horizon_day": 3,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 8.0,
+      "forecasts": {
+        "random_forest": 8.0,
+        "naive": 15.0,
+        "moving_average_7": 12.142857142857142,
+        "seasonal_naive_7": 7.0
+      }
+    },
+    {
+      "origin": "2025-11-27",
+      "target_date": "2025-12-01",
+      "horizon_day": 4,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 17.0,
+      "forecasts": {
+        "random_forest": 13.0,
+        "naive": 15.0,
+        "moving_average_7": 12.142857142857142,
+        "seasonal_naive_7": 11.0
+      }
+    },
+    {
+      "origin": "2025-11-27",
+      "target_date": "2025-12-02",
+      "horizon_day": 5,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 16.0,
+      "forecasts": {
+        "random_forest": 12.0,
+        "naive": 15.0,
+        "moving_average_7": 12.142857142857142,
+        "seasonal_naive_7": 15.0
+      }
+    },
+    {
+      "origin": "2025-11-27",
+      "target_date": "2025-12-03",
+      "horizon_day": 6,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 11.0,
+      "forecasts": {
+        "random_forest": 14.0,
+        "naive": 15.0,
+        "moving_average_7": 12.142857142857142,
+        "seasonal_naive_7": 12.0
+      }
+    },
+    {
+      "origin": "2025-11-27",
+      "target_date": "2025-12-04",
+      "horizon_day": 7,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 13.0,
+      "forecasts": {
+        "random_forest": 12.0,
+        "naive": 15.0,
+        "moving_average_7": 12.142857142857142,
+        "seasonal_naive_7": 15.0
+      }
+    },
+    {
+      "origin": "2025-11-27",
+      "target_date": "2025-11-28",
+      "horizon_day": 1,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 3.0,
+      "forecasts": {
+        "random_forest": 3.0,
+        "naive": 4.0,
+        "moving_average_7": 3.2857142857142856,
+        "seasonal_naive_7": 3.0
+      }
+    },
+    {
+      "origin": "2025-11-27",
+      "target_date": "2025-11-29",
+      "horizon_day": 2,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 3.0,
+      "forecasts": {
+        "random_forest": 3.0,
+        "naive": 4.0,
+        "moving_average_7": 3.2857142857142856,
+        "seasonal_naive_7": 3.0
+      }
+    },
+    {
+      "origin": "2025-11-27",
+      "target_date": "2025-11-30",
+      "horizon_day": 3,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 2.0,
+      "forecasts": {
+        "random_forest": 3.0,
+        "naive": 4.0,
+        "moving_average_7": 3.2857142857142856,
+        "seasonal_naive_7": 2.0
+      }
+    },
+    {
+      "origin": "2025-11-27",
+      "target_date": "2025-12-01",
+      "horizon_day": 4,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 3.0,
+      "forecasts": {
+        "random_forest": 3.0,
+        "naive": 4.0,
+        "moving_average_7": 3.2857142857142856,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-11-27",
+      "target_date": "2025-12-02",
+      "horizon_day": 5,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 3.0,
+      "forecasts": {
+        "random_forest": 3.0,
+        "naive": 4.0,
+        "moving_average_7": 3.2857142857142856,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-11-27",
+      "target_date": "2025-12-03",
+      "horizon_day": 6,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 3.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 4.0,
+        "moving_average_7": 3.2857142857142856,
+        "seasonal_naive_7": 3.0
+      }
+    },
+    {
+      "origin": "2025-11-27",
+      "target_date": "2025-12-04",
+      "horizon_day": 7,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 3.0,
+        "naive": 4.0,
+        "moving_average_7": 3.2857142857142856,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-11-27",
+      "target_date": "2025-11-28",
+      "horizon_day": 1,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 9.0,
+      "forecasts": {
+        "random_forest": 7.0,
+        "naive": 8.0,
+        "moving_average_7": 6.571428571428571,
+        "seasonal_naive_7": 9.0
+      }
+    },
+    {
+      "origin": "2025-11-27",
+      "target_date": "2025-11-29",
+      "horizon_day": 2,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 6.0,
+        "naive": 8.0,
+        "moving_average_7": 6.571428571428571,
+        "seasonal_naive_7": 6.0
+      }
+    },
+    {
+      "origin": "2025-11-27",
+      "target_date": "2025-11-30",
+      "horizon_day": 3,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 5.0,
+      "forecasts": {
+        "random_forest": 5.0,
+        "naive": 8.0,
+        "moving_average_7": 6.571428571428571,
+        "seasonal_naive_7": 5.0
+      }
+    },
+    {
+      "origin": "2025-11-27",
+      "target_date": "2025-12-01",
+      "horizon_day": 4,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 5.0,
+      "forecasts": {
+        "random_forest": 7.0,
+        "naive": 8.0,
+        "moving_average_7": 6.571428571428571,
+        "seasonal_naive_7": 7.0
+      }
+    },
+    {
+      "origin": "2025-11-27",
+      "target_date": "2025-12-02",
+      "horizon_day": 5,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 8.0,
+      "forecasts": {
+        "random_forest": 6.0,
+        "naive": 8.0,
+        "moving_average_7": 6.571428571428571,
+        "seasonal_naive_7": 6.0
+      }
+    },
+    {
+      "origin": "2025-11-27",
+      "target_date": "2025-12-03",
+      "horizon_day": 6,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 6.0,
+      "forecasts": {
+        "random_forest": 6.0,
+        "naive": 8.0,
+        "moving_average_7": 6.571428571428571,
+        "seasonal_naive_7": 5.0
+      }
+    },
+    {
+      "origin": "2025-11-27",
+      "target_date": "2025-12-04",
+      "horizon_day": 7,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 6.0,
+      "forecasts": {
+        "random_forest": 6.0,
+        "naive": 8.0,
+        "moving_average_7": 6.571428571428571,
+        "seasonal_naive_7": 8.0
+      }
+    },
+    {
+      "origin": "2025-12-04",
+      "target_date": "2025-12-05",
+      "horizon_day": 1,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 5.0,
+        "naive": 5.0,
+        "moving_average_7": 4.428571428571429,
+        "seasonal_naive_7": 5.0
+      }
+    },
+    {
+      "origin": "2025-12-04",
+      "target_date": "2025-12-06",
+      "horizon_day": 2,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 3.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 5.0,
+        "moving_average_7": 4.428571428571429,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-12-04",
+      "target_date": "2025-12-07",
+      "horizon_day": 3,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 3.0,
+      "forecasts": {
+        "random_forest": 3.0,
+        "naive": 5.0,
+        "moving_average_7": 4.428571428571429,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-12-04",
+      "target_date": "2025-12-08",
+      "horizon_day": 4,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 5.0,
+        "moving_average_7": 4.428571428571429,
+        "seasonal_naive_7": 5.0
+      }
+    },
+    {
+      "origin": "2025-12-04",
+      "target_date": "2025-12-09",
+      "horizon_day": 5,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 5.0,
+        "moving_average_7": 4.428571428571429,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-12-04",
+      "target_date": "2025-12-10",
+      "horizon_day": 6,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 5.0,
+        "moving_average_7": 4.428571428571429,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-12-04",
+      "target_date": "2025-12-11",
+      "horizon_day": 7,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 5.0,
+        "moving_average_7": 4.428571428571429,
+        "seasonal_naive_7": 5.0
+      }
+    },
+    {
+      "origin": "2025-12-04",
+      "target_date": "2025-12-05",
+      "horizon_day": 1,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 12.0,
+      "forecasts": {
+        "random_forest": 15.0,
+        "naive": 13.0,
+        "moving_average_7": 13.428571428571429,
+        "seasonal_naive_7": 15.0
+      }
+    },
+    {
+      "origin": "2025-12-04",
+      "target_date": "2025-12-06",
+      "horizon_day": 2,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 14.0,
+      "forecasts": {
+        "random_forest": 11.0,
+        "naive": 13.0,
+        "moving_average_7": 13.428571428571429,
+        "seasonal_naive_7": 14.0
+      }
+    },
+    {
+      "origin": "2025-12-04",
+      "target_date": "2025-12-07",
+      "horizon_day": 3,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 9.0,
+      "forecasts": {
+        "random_forest": 9.0,
+        "naive": 13.0,
+        "moving_average_7": 13.428571428571429,
+        "seasonal_naive_7": 8.0
+      }
+    },
+    {
+      "origin": "2025-12-04",
+      "target_date": "2025-12-08",
+      "horizon_day": 4,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 13.0,
+      "forecasts": {
+        "random_forest": 13.0,
+        "naive": 13.0,
+        "moving_average_7": 13.428571428571429,
+        "seasonal_naive_7": 17.0
+      }
+    },
+    {
+      "origin": "2025-12-04",
+      "target_date": "2025-12-09",
+      "horizon_day": 5,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 15.0,
+      "forecasts": {
+        "random_forest": 12.0,
+        "naive": 13.0,
+        "moving_average_7": 13.428571428571429,
+        "seasonal_naive_7": 16.0
+      }
+    },
+    {
+      "origin": "2025-12-04",
+      "target_date": "2025-12-10",
+      "horizon_day": 6,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 12.0,
+      "forecasts": {
+        "random_forest": 15.0,
+        "naive": 13.0,
+        "moving_average_7": 13.428571428571429,
+        "seasonal_naive_7": 11.0
+      }
+    },
+    {
+      "origin": "2025-12-04",
+      "target_date": "2025-12-11",
+      "horizon_day": 7,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 16.0,
+      "forecasts": {
+        "random_forest": 13.0,
+        "naive": 13.0,
+        "moving_average_7": 13.428571428571429,
+        "seasonal_naive_7": 13.0
+      }
+    },
+    {
+      "origin": "2025-12-04",
+      "target_date": "2025-12-05",
+      "horizon_day": 1,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 3.0,
+      "forecasts": {
+        "random_forest": 3.0,
+        "naive": 4.0,
+        "moving_average_7": 3.0,
+        "seasonal_naive_7": 3.0
+      }
+    },
+    {
+      "origin": "2025-12-04",
+      "target_date": "2025-12-06",
+      "horizon_day": 2,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 2.0,
+      "forecasts": {
+        "random_forest": 3.0,
+        "naive": 4.0,
+        "moving_average_7": 3.0,
+        "seasonal_naive_7": 3.0
+      }
+    },
+    {
+      "origin": "2025-12-04",
+      "target_date": "2025-12-07",
+      "horizon_day": 3,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 2.0,
+      "forecasts": {
+        "random_forest": 2.0,
+        "naive": 4.0,
+        "moving_average_7": 3.0,
+        "seasonal_naive_7": 2.0
+      }
+    },
+    {
+      "origin": "2025-12-04",
+      "target_date": "2025-12-08",
+      "horizon_day": 4,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 3.0,
+      "forecasts": {
+        "random_forest": 3.0,
+        "naive": 4.0,
+        "moving_average_7": 3.0,
+        "seasonal_naive_7": 3.0
+      }
+    },
+    {
+      "origin": "2025-12-04",
+      "target_date": "2025-12-09",
+      "horizon_day": 5,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 3.0,
+        "naive": 4.0,
+        "moving_average_7": 3.0,
+        "seasonal_naive_7": 3.0
+      }
+    },
+    {
+      "origin": "2025-12-04",
+      "target_date": "2025-12-10",
+      "horizon_day": 6,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 2.0,
+      "forecasts": {
+        "random_forest": 3.0,
+        "naive": 4.0,
+        "moving_average_7": 3.0,
+        "seasonal_naive_7": 3.0
+      }
+    },
+    {
+      "origin": "2025-12-04",
+      "target_date": "2025-12-11",
+      "horizon_day": 7,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 4.0,
+        "moving_average_7": 3.0,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-12-04",
+      "target_date": "2025-12-05",
+      "horizon_day": 1,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 6.0,
+      "forecasts": {
+        "random_forest": 8.0,
+        "naive": 6.0,
+        "moving_average_7": 6.142857142857143,
+        "seasonal_naive_7": 9.0
+      }
+    },
+    {
+      "origin": "2025-12-04",
+      "target_date": "2025-12-06",
+      "horizon_day": 2,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 7.0,
+      "forecasts": {
+        "random_forest": 6.0,
+        "naive": 6.0,
+        "moving_average_7": 6.142857142857143,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-12-04",
+      "target_date": "2025-12-07",
+      "horizon_day": 3,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 5.0,
+        "naive": 6.0,
+        "moving_average_7": 6.142857142857143,
+        "seasonal_naive_7": 5.0
+      }
+    },
+    {
+      "origin": "2025-12-04",
+      "target_date": "2025-12-08",
+      "horizon_day": 4,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 8.0,
+      "forecasts": {
+        "random_forest": 7.0,
+        "naive": 6.0,
+        "moving_average_7": 6.142857142857143,
+        "seasonal_naive_7": 5.0
+      }
+    },
+    {
+      "origin": "2025-12-04",
+      "target_date": "2025-12-09",
+      "horizon_day": 5,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 7.0,
+      "forecasts": {
+        "random_forest": 6.0,
+        "naive": 6.0,
+        "moving_average_7": 6.142857142857143,
+        "seasonal_naive_7": 8.0
+      }
+    },
+    {
+      "origin": "2025-12-04",
+      "target_date": "2025-12-10",
+      "horizon_day": 6,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 7.0,
+      "forecasts": {
+        "random_forest": 6.0,
+        "naive": 6.0,
+        "moving_average_7": 6.142857142857143,
+        "seasonal_naive_7": 6.0
+      }
+    },
+    {
+      "origin": "2025-12-04",
+      "target_date": "2025-12-11",
+      "horizon_day": 7,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 8.0,
+      "forecasts": {
+        "random_forest": 6.0,
+        "naive": 6.0,
+        "moving_average_7": 6.142857142857143,
+        "seasonal_naive_7": 6.0
+      }
+    },
+    {
+      "origin": "2025-12-11",
+      "target_date": "2025-12-12",
+      "horizon_day": 1,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 5.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 4.0,
+        "moving_average_7": 3.7142857142857144,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-12-11",
+      "target_date": "2025-12-13",
+      "horizon_day": 2,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 4.0,
+        "moving_average_7": 3.7142857142857144,
+        "seasonal_naive_7": 3.0
+      }
+    },
+    {
+      "origin": "2025-12-11",
+      "target_date": "2025-12-14",
+      "horizon_day": 3,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 3.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 4.0,
+        "moving_average_7": 3.7142857142857144,
+        "seasonal_naive_7": 3.0
+      }
+    },
+    {
+      "origin": "2025-12-11",
+      "target_date": "2025-12-15",
+      "horizon_day": 4,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 4.0,
+        "moving_average_7": 3.7142857142857144,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-12-11",
+      "target_date": "2025-12-16",
+      "horizon_day": 5,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 4.0,
+        "moving_average_7": 3.7142857142857144,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-12-11",
+      "target_date": "2025-12-17",
+      "horizon_day": 6,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 4.0,
+        "moving_average_7": 3.7142857142857144,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-12-11",
+      "target_date": "2025-12-18",
+      "horizon_day": 7,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 4.0,
+        "moving_average_7": 3.7142857142857144,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-12-11",
+      "target_date": "2025-12-12",
+      "horizon_day": 1,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 16.0,
+      "forecasts": {
+        "random_forest": 15.0,
+        "naive": 16.0,
+        "moving_average_7": 13.0,
+        "seasonal_naive_7": 12.0
+      }
+    },
+    {
+      "origin": "2025-12-11",
+      "target_date": "2025-12-13",
+      "horizon_day": 2,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 9.0,
+      "forecasts": {
+        "random_forest": 11.0,
+        "naive": 16.0,
+        "moving_average_7": 13.0,
+        "seasonal_naive_7": 14.0
+      }
+    },
+    {
+      "origin": "2025-12-11",
+      "target_date": "2025-12-14",
+      "horizon_day": 3,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 6.0,
+      "forecasts": {
+        "random_forest": 9.0,
+        "naive": 16.0,
+        "moving_average_7": 13.0,
+        "seasonal_naive_7": 9.0
+      }
+    },
+    {
+      "origin": "2025-12-11",
+      "target_date": "2025-12-15",
+      "horizon_day": 4,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 14.0,
+      "forecasts": {
+        "random_forest": 15.0,
+        "naive": 16.0,
+        "moving_average_7": 13.0,
+        "seasonal_naive_7": 13.0
+      }
+    },
+    {
+      "origin": "2025-12-11",
+      "target_date": "2025-12-16",
+      "horizon_day": 5,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 13.0,
+      "forecasts": {
+        "random_forest": 13.0,
+        "naive": 16.0,
+        "moving_average_7": 13.0,
+        "seasonal_naive_7": 15.0
+      }
+    },
+    {
+      "origin": "2025-12-11",
+      "target_date": "2025-12-17",
+      "horizon_day": 6,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 11.0,
+      "forecasts": {
+        "random_forest": 13.0,
+        "naive": 16.0,
+        "moving_average_7": 13.0,
+        "seasonal_naive_7": 12.0
+      }
+    },
+    {
+      "origin": "2025-12-11",
+      "target_date": "2025-12-18",
+      "horizon_day": 7,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 12.0,
+      "forecasts": {
+        "random_forest": 14.0,
+        "naive": 16.0,
+        "moving_average_7": 13.0,
+        "seasonal_naive_7": 16.0
+      }
+    },
+    {
+      "origin": "2025-12-11",
+      "target_date": "2025-12-12",
+      "horizon_day": 1,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 3.0,
+      "forecasts": {
+        "random_forest": 3.0,
+        "naive": 4.0,
+        "moving_average_7": 2.857142857142857,
+        "seasonal_naive_7": 3.0
+      }
+    },
+    {
+      "origin": "2025-12-11",
+      "target_date": "2025-12-13",
+      "horizon_day": 2,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 3.0,
+      "forecasts": {
+        "random_forest": 3.0,
+        "naive": 4.0,
+        "moving_average_7": 2.857142857142857,
+        "seasonal_naive_7": 2.0
+      }
+    },
+    {
+      "origin": "2025-12-11",
+      "target_date": "2025-12-14",
+      "horizon_day": 3,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 3.0,
+      "forecasts": {
+        "random_forest": 2.0,
+        "naive": 4.0,
+        "moving_average_7": 2.857142857142857,
+        "seasonal_naive_7": 2.0
+      }
+    },
+    {
+      "origin": "2025-12-11",
+      "target_date": "2025-12-15",
+      "horizon_day": 4,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 3.0,
+      "forecasts": {
+        "random_forest": 3.0,
+        "naive": 4.0,
+        "moving_average_7": 2.857142857142857,
+        "seasonal_naive_7": 3.0
+      }
+    },
+    {
+      "origin": "2025-12-11",
+      "target_date": "2025-12-16",
+      "horizon_day": 5,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 3.0,
+        "naive": 4.0,
+        "moving_average_7": 2.857142857142857,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-12-11",
+      "target_date": "2025-12-17",
+      "horizon_day": 6,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 3.0,
+      "forecasts": {
+        "random_forest": 3.0,
+        "naive": 4.0,
+        "moving_average_7": 2.857142857142857,
+        "seasonal_naive_7": 2.0
+      }
+    },
+    {
+      "origin": "2025-12-11",
+      "target_date": "2025-12-18",
+      "horizon_day": 7,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 3.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 4.0,
+        "moving_average_7": 2.857142857142857,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-12-11",
+      "target_date": "2025-12-12",
+      "horizon_day": 1,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 8.0,
+      "forecasts": {
+        "random_forest": 7.0,
+        "naive": 8.0,
+        "moving_average_7": 6.714285714285714,
+        "seasonal_naive_7": 6.0
+      }
+    },
+    {
+      "origin": "2025-12-11",
+      "target_date": "2025-12-13",
+      "horizon_day": 2,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 5.0,
+      "forecasts": {
+        "random_forest": 6.0,
+        "naive": 8.0,
+        "moving_average_7": 6.714285714285714,
+        "seasonal_naive_7": 7.0
+      }
+    },
+    {
+      "origin": "2025-12-11",
+      "target_date": "2025-12-14",
+      "horizon_day": 3,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 5.0,
+        "naive": 8.0,
+        "moving_average_7": 6.714285714285714,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-12-11",
+      "target_date": "2025-12-15",
+      "horizon_day": 4,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 6.0,
+      "forecasts": {
+        "random_forest": 7.0,
+        "naive": 8.0,
+        "moving_average_7": 6.714285714285714,
+        "seasonal_naive_7": 8.0
+      }
+    },
+    {
+      "origin": "2025-12-11",
+      "target_date": "2025-12-16",
+      "horizon_day": 5,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 6.0,
+      "forecasts": {
+        "random_forest": 6.0,
+        "naive": 8.0,
+        "moving_average_7": 6.714285714285714,
+        "seasonal_naive_7": 7.0
+      }
+    },
+    {
+      "origin": "2025-12-11",
+      "target_date": "2025-12-17",
+      "horizon_day": 6,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 7.0,
+      "forecasts": {
+        "random_forest": 6.0,
+        "naive": 8.0,
+        "moving_average_7": 6.714285714285714,
+        "seasonal_naive_7": 7.0
+      }
+    },
+    {
+      "origin": "2025-12-11",
+      "target_date": "2025-12-18",
+      "horizon_day": 7,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 8.0,
+      "forecasts": {
+        "random_forest": 6.0,
+        "naive": 8.0,
+        "moving_average_7": 6.714285714285714,
+        "seasonal_naive_7": 8.0
+      }
+    },
+    {
+      "origin": "2025-12-18",
+      "target_date": "2025-12-19",
+      "horizon_day": 1,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 5.0,
+        "naive": 4.0,
+        "moving_average_7": 4.0,
+        "seasonal_naive_7": 5.0
+      }
+    },
+    {
+      "origin": "2025-12-18",
+      "target_date": "2025-12-20",
+      "horizon_day": 2,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 3.0,
+      "forecasts": {
+        "random_forest": 3.0,
+        "naive": 4.0,
+        "moving_average_7": 4.0,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-12-18",
+      "target_date": "2025-12-21",
+      "horizon_day": 3,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 2.0,
+      "forecasts": {
+        "random_forest": 3.0,
+        "naive": 4.0,
+        "moving_average_7": 4.0,
+        "seasonal_naive_7": 3.0
+      }
+    },
+    {
+      "origin": "2025-12-18",
+      "target_date": "2025-12-22",
+      "horizon_day": 4,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 6.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 4.0,
+        "moving_average_7": 4.0,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-12-18",
+      "target_date": "2025-12-23",
+      "horizon_day": 5,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 5.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 4.0,
+        "moving_average_7": 4.0,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-12-18",
+      "target_date": "2025-12-24",
+      "horizon_day": 6,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 5.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 4.0,
+        "moving_average_7": 4.0,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-12-18",
+      "target_date": "2025-12-25",
+      "horizon_day": 7,
+      "sku": "SKU-1001",
+      "warehouse": "Mumbai",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 4.0,
+        "moving_average_7": 4.0,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-12-18",
+      "target_date": "2025-12-19",
+      "horizon_day": 1,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 13.0,
+      "forecasts": {
+        "random_forest": 16.0,
+        "naive": 12.0,
+        "moving_average_7": 11.571428571428571,
+        "seasonal_naive_7": 16.0
+      }
+    },
+    {
+      "origin": "2025-12-18",
+      "target_date": "2025-12-20",
+      "horizon_day": 2,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 14.0,
+      "forecasts": {
+        "random_forest": 12.0,
+        "naive": 12.0,
+        "moving_average_7": 11.571428571428571,
+        "seasonal_naive_7": 9.0
+      }
+    },
+    {
+      "origin": "2025-12-18",
+      "target_date": "2025-12-21",
+      "horizon_day": 3,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 9.0,
+      "forecasts": {
+        "random_forest": 8.0,
+        "naive": 12.0,
+        "moving_average_7": 11.571428571428571,
+        "seasonal_naive_7": 6.0
+      }
+    },
+    {
+      "origin": "2025-12-18",
+      "target_date": "2025-12-22",
+      "horizon_day": 4,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 12.0,
+      "forecasts": {
+        "random_forest": 14.0,
+        "naive": 12.0,
+        "moving_average_7": 11.571428571428571,
+        "seasonal_naive_7": 14.0
+      }
+    },
+    {
+      "origin": "2025-12-18",
+      "target_date": "2025-12-23",
+      "horizon_day": 5,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 15.0,
+      "forecasts": {
+        "random_forest": 13.0,
+        "naive": 12.0,
+        "moving_average_7": 11.571428571428571,
+        "seasonal_naive_7": 13.0
+      }
+    },
+    {
+      "origin": "2025-12-18",
+      "target_date": "2025-12-24",
+      "horizon_day": 6,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 11.0,
+      "forecasts": {
+        "random_forest": 13.0,
+        "naive": 12.0,
+        "moving_average_7": 11.571428571428571,
+        "seasonal_naive_7": 11.0
+      }
+    },
+    {
+      "origin": "2025-12-18",
+      "target_date": "2025-12-25",
+      "horizon_day": 7,
+      "sku": "SKU-1002",
+      "warehouse": "Bengaluru",
+      "actual": 16.0,
+      "forecasts": {
+        "random_forest": 13.0,
+        "naive": 12.0,
+        "moving_average_7": 11.571428571428571,
+        "seasonal_naive_7": 12.0
+      }
+    },
+    {
+      "origin": "2025-12-18",
+      "target_date": "2025-12-19",
+      "horizon_day": 1,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 3.0,
+      "forecasts": {
+        "random_forest": 3.0,
+        "naive": 3.0,
+        "moving_average_7": 3.142857142857143,
+        "seasonal_naive_7": 3.0
+      }
+    },
+    {
+      "origin": "2025-12-18",
+      "target_date": "2025-12-20",
+      "horizon_day": 2,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 3.0,
+      "forecasts": {
+        "random_forest": 3.0,
+        "naive": 3.0,
+        "moving_average_7": 3.142857142857143,
+        "seasonal_naive_7": 3.0
+      }
+    },
+    {
+      "origin": "2025-12-18",
+      "target_date": "2025-12-21",
+      "horizon_day": 3,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 2.0,
+      "forecasts": {
+        "random_forest": 2.0,
+        "naive": 3.0,
+        "moving_average_7": 3.142857142857143,
+        "seasonal_naive_7": 3.0
+      }
+    },
+    {
+      "origin": "2025-12-18",
+      "target_date": "2025-12-22",
+      "horizon_day": 4,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 3.0,
+      "forecasts": {
+        "random_forest": 3.0,
+        "naive": 3.0,
+        "moving_average_7": 3.142857142857143,
+        "seasonal_naive_7": 3.0
+      }
+    },
+    {
+      "origin": "2025-12-18",
+      "target_date": "2025-12-23",
+      "horizon_day": 5,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 3.0,
+      "forecasts": {
+        "random_forest": 3.0,
+        "naive": 3.0,
+        "moving_average_7": 3.142857142857143,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-12-18",
+      "target_date": "2025-12-24",
+      "horizon_day": 6,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 3.0,
+        "naive": 3.0,
+        "moving_average_7": 3.142857142857143,
+        "seasonal_naive_7": 3.0
+      }
+    },
+    {
+      "origin": "2025-12-18",
+      "target_date": "2025-12-25",
+      "horizon_day": 7,
+      "sku": "SKU-1003",
+      "warehouse": "Hyderabad",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 3.0,
+        "naive": 3.0,
+        "moving_average_7": 3.142857142857143,
+        "seasonal_naive_7": 3.0
+      }
+    },
+    {
+      "origin": "2025-12-18",
+      "target_date": "2025-12-19",
+      "horizon_day": 1,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 8.0,
+      "forecasts": {
+        "random_forest": 7.0,
+        "naive": 8.0,
+        "moving_average_7": 6.285714285714286,
+        "seasonal_naive_7": 8.0
+      }
+    },
+    {
+      "origin": "2025-12-18",
+      "target_date": "2025-12-20",
+      "horizon_day": 2,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 6.0,
+      "forecasts": {
+        "random_forest": 6.0,
+        "naive": 8.0,
+        "moving_average_7": 6.285714285714286,
+        "seasonal_naive_7": 5.0
+      }
+    },
+    {
+      "origin": "2025-12-18",
+      "target_date": "2025-12-21",
+      "horizon_day": 3,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 4.0,
+      "forecasts": {
+        "random_forest": 4.0,
+        "naive": 8.0,
+        "moving_average_7": 6.285714285714286,
+        "seasonal_naive_7": 4.0
+      }
+    },
+    {
+      "origin": "2025-12-18",
+      "target_date": "2025-12-22",
+      "horizon_day": 4,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 6.0,
+      "forecasts": {
+        "random_forest": 7.0,
+        "naive": 8.0,
+        "moving_average_7": 6.285714285714286,
+        "seasonal_naive_7": 6.0
+      }
+    },
+    {
+      "origin": "2025-12-18",
+      "target_date": "2025-12-23",
+      "horizon_day": 5,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 8.0,
+      "forecasts": {
+        "random_forest": 7.0,
+        "naive": 8.0,
+        "moving_average_7": 6.285714285714286,
+        "seasonal_naive_7": 6.0
+      }
+    },
+    {
+      "origin": "2025-12-18",
+      "target_date": "2025-12-24",
+      "horizon_day": 6,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 5.0,
+      "forecasts": {
+        "random_forest": 6.0,
+        "naive": 8.0,
+        "moving_average_7": 6.285714285714286,
+        "seasonal_naive_7": 7.0
+      }
+    },
+    {
+      "origin": "2025-12-18",
+      "target_date": "2025-12-25",
+      "horizon_day": 7,
+      "sku": "SKU-1004",
+      "warehouse": "Chennai",
+      "actual": 5.0,
+      "forecasts": {
+        "random_forest": 7.0,
+        "naive": 8.0,
+        "moving_average_7": 6.285714285714286,
+        "seasonal_naive_7": 8.0
+      }
+    }
+  ],
+  "baselines": {
+    "naive": "Repeat the last observed demand for every horizon day.",
+    "moving_average_7": "Repeat the mean of the seven most recent observed values.",
+    "seasonal_naive_7": "Repeat the previous seven observed daily values by weekday."
+  },
+  "reproducibility": {
+    "python": "3.14.6",
+    "numpy": "2.5.5",
+    "pandas": "3.1.2",
+    "scikit_learn": "1.10.0",
+    "git_revision": "3fdfab9e6045a7ae3ef6f9438e79ffcaead7dd1a",
+    "git_worktree_dirty": true,
+    "random_state": 42
+  }
+}

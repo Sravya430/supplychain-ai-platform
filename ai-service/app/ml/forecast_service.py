@@ -5,7 +5,7 @@ import joblib
 import pandas as pd
 
 from app.ml.demand_data import generate_demand_data
-from app.ml.demand_features import FEATURE_COLUMNS
+from app.ml.demand_features import FEATURE_COLUMNS, validate_demand_data
 
 
 BASE_DIR = Path(__file__).resolve().parents[2]
@@ -20,12 +20,29 @@ def load_model():
         )
 
     artifact = joblib.load(MODEL_PATH)
+    if not isinstance(artifact, dict) or "model" not in artifact:
+        raise ValueError("Forecast model artifact must contain a 'model' entry.")
+
+    stored_features = artifact.get("features")
+    if stored_features != FEATURE_COLUMNS:
+        raise ValueError(
+            "Forecast model artifact feature names or ordering do not match "
+            f"the inference pipeline. Expected {FEATURE_COLUMNS}; got "
+            f"{stored_features}. Retrain the model."
+        )
 
     return artifact["model"]
 
 
 def forecast_product(model, history, days=7):
-    history = history.sort_values("date").copy()
+    if not isinstance(days, int) or days < 1:
+        raise ValueError("days must be a positive integer.")
+
+    history = validate_demand_data(history).sort_values("date").copy()
+    if len(history[["sku", "warehouse"]].drop_duplicates()) != 1:
+        raise ValueError(
+            "Forecast history must contain exactly one SKU/warehouse series."
+        )
 
     demand_values = history["demand_quantity"].astype(float).tolist()
 
@@ -45,7 +62,7 @@ def forecast_product(model, history, days=7):
             "lag_14": demand_values[-14],
             "rolling_mean_7": sum(demand_values[-7:]) / 7,
             "rolling_mean_14": sum(demand_values[-14:]) / 14,
-            "day_of_week": forecast_date.dayofweek,
+            "day_of_week": forecast_date.day_of_week,
             "month": forecast_date.month,
         }
 
@@ -79,7 +96,10 @@ def generate_seven_day_forecast():
 
     results = []
 
-    for sku, product_history in data.groupby("sku"):
+    for (sku, warehouse), product_history in data.groupby(
+        ["sku", "warehouse"],
+        sort=True,
+    ):
         predictions = forecast_product(
             model=model,
             history=product_history,
@@ -92,7 +112,7 @@ def generate_seven_day_forecast():
             "sku": sku,
             "product_name": product["product_name"],
             "category": product["category"],
-            "warehouse": product["warehouse"],
+            "warehouse": warehouse,
             "data_origin": "SIMULATED",
             "forecast": predictions,
             "total_predicted_demand": sum(

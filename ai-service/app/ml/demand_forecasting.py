@@ -13,6 +13,18 @@ from app.ml.demand_features import create_features, FEATURE_COLUMNS
 BASE_DIR = Path(__file__).resolve().parents[2]
 ARTIFACT_DIR = BASE_DIR / "artifacts"
 
+RANDOM_FOREST_PARAMS = {
+    "n_estimators": 200,
+    "max_depth": 12,
+    "min_samples_leaf": 2,
+    "random_state": 42,
+    "n_jobs": -1,
+}
+
+
+def build_random_forest():
+    return RandomForestRegressor(**RANDOM_FOREST_PARAMS)
+
 
 def train_model(data):
     featured_data = create_features(data)
@@ -34,13 +46,7 @@ def train_model(data):
     X_test = test[FEATURE_COLUMNS]
     y_test = test["demand_quantity"]
 
-    model = RandomForestRegressor(
-        n_estimators=200,
-        max_depth=12,
-        min_samples_leaf=2,
-        random_state=42,
-        n_jobs=-1,
-    )
+    model = build_random_forest()
 
     model.fit(X_train, y_train)
 

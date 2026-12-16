@@ -37,9 +37,15 @@ PRODUCTS = [
 ]
 
 
-def generate_demand_data(days=180):
+def generate_demand_data(days=180, end_date=None):
+    if not isinstance(days, int) or days < 1:
+        raise ValueError("days must be a positive integer.")
+
     records = []
-    end_date = date.today()
+    end_date = end_date or date.today()
+
+    if not isinstance(end_date, date):
+        raise TypeError("end_date must be a datetime.date value.")
 
     weekday_factors = {
         0: 1.10,
