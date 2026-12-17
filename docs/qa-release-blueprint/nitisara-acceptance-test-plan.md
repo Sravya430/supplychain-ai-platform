@@ -133,7 +133,7 @@ Automation: A = readily automated, H = browser/manual UI, PG = PostgreSQL-specif
 
 | ID | Type | Scenario | Steps/input | Expected | Integrity | Priority/automation/PostgreSQL |
 |---|---|---|---|---|---|---|
-| FC-D-P-01 | Positive | Artifact loadable | Valid artifact, DEMO | Open Forecast | Seven products, seven daily predictions each | Origin SIMULATED, 7 horizons | P0/I/Mock or integration |
+| FC-D-P-01 | Positive | Artifact loadable | Valid artifact, DEMO | Open Forecast | Four SKU/warehouse series, seven daily predictions each | Origin SIMULATED, 7 horizons | P0/I/Mock or integration |
 | FC-D-P-02 | Positive | Refresh | Valid artifact | Refresh Forecast | New request returns same deterministic scenario unless code changes | Same SKU/warehouse identities | P2/A |
 | FC-D-P-03 | Positive | Product selector | Four products | Select/rotate | Chart and metrics update | Selected SKU matches chart | P1/H |
 | FC-D-N-01 | Negative | Missing artifact | Artifact absent | Open Forecast | 503 unavailable state | No chart or fabricated values | P0/A/I |
