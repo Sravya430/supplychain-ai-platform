@@ -89,10 +89,15 @@ simulated forecasts are deliberately excluded from forecast-dependent
 recommendations. LIVE assessment calls actual forecast only and keeps
 stock/policy evaluation available if that forecast is unavailable.
 
-`GET /api/forecast/demand` proxies the configured FastAPI endpoint. Configure
-the base URL with `AI_SERVICE_BASE_URL`; the default is `http://localhost:8001`.
-The forecast service currently returns simulated forecasts and requires the
-local `ai-service/artifacts/demand_forecast.joblib` serving artifact.
+`GET /api/forecast/demand` proxies the configured FastAPI endpoint and requests
+`source=actual` for LIVE use. Configure the base URL with
+`AI_SERVICE_BASE_URL`; the default is `http://localhost:8001`. This proxy never
+falls back to simulated results. The frontend DEMO path requests
+`source=simulated` directly from FastAPI and requires the local
+`ai-service/artifacts/demand_forecast.joblib` artifact. LIVE remains unavailable
+because ACTUAL rows lack source provenance and the approved training pipeline
+uses simulated data only; an actual-data training and provenance path is still
+needed.
 
 For a local stack, run FastAPI on port 8001 (the default from
 `APP_PORT` in `ai-service/.env`). Spring Boot uses the same origin by default;

@@ -28,7 +28,7 @@ class ForecastUnavailable(RuntimeError):
 def load_model():
     if not MODEL_PATH.exists():
         raise FileNotFoundError(
-            f"Trained model not found at {MODEL_PATH}. "
+            "The trained model artifact is missing. "
             "Run the training script first."
         )
 

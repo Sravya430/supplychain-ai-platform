@@ -41,8 +41,11 @@ def approved_model():
 class ForecastReadinessTests(unittest.TestCase):
     def test_missing_artifact_has_actionable_error(self):
         with patch("app.ml.forecast_service.MODEL_PATH", FakeArtifactPath(False)):
-            with self.assertRaisesRegex(FileNotFoundError, "Run the training script"):
+            with self.assertRaisesRegex(
+                FileNotFoundError, "Run the training script"
+            ) as error:
                 load_model()
+        self.assertNotIn("test-demand-forecast.joblib", str(error.exception))
 
     def test_artifact_schema_and_random_forest_are_checked(self):
         artifact = {"model": approved_model(), "features": FEATURE_COLUMNS}

@@ -48,9 +48,9 @@ the saved model artifact.
 The existing pooled `RandomForestRegressor` uses 200 trees, maximum depth 12,
 minimum leaf size 2, and random state 42. The training command retains its
 chronological last-30-day holdout and saves the fitted estimator plus feature
-names to `app/artifacts/demand_forecast.joblib`. Its holdout predicts one day
-at a time using observed prior demand; the rolling-origin evaluation below is
-the measure of recursive seven-day inference.
+names to `artifacts/demand_forecast.joblib` under `ai-service/`. Its holdout
+predicts one day at a time using observed prior demand; the rolling-origin
+evaluation below is the measure of recursive seven-day inference.
 
 At inference, `forecast_product` calculates the same ordered features used in
 training, predicts one day, rounds and clamps demand to nonnegative integers,
