@@ -20,7 +20,7 @@ function App() {
   function renderPage() {
     switch (activePage) {
       case 'Overview':
-        return <Dashboard />;
+        return <Dashboard onNavigate={setActivePage} />;
 
       case 'Inventory':
         return <Inventory />;
@@ -68,7 +68,7 @@ function App() {
       />
 
       <main className="main-area">
-        <Navbar />
+        <Navbar activePage={activePage} />
         {renderPage()}
       </main>
     </div>

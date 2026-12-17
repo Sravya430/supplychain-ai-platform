@@ -5,13 +5,24 @@ import {
   deleteDemoRecord,
   getDemoDataStatus,
   resetDemoData,
+  getDemoStockAccounting,
+  getDemoPolicy,
+  saveDemoPolicy,
+  createDemoAllocation,
+  releaseDemoAllocation,
+  getDemoPurchaseOrders,
+  getDemoAllocations,
+  createDemoPurchaseOrder,
+  receiveDemoGoods,
+  saveDemoAssessmentReview,
 } from './demoStore';
+import { getDemoInventoryAssessment, getDemoInventoryAssessments } from './demoAssessment';
 
 const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL || 'http://localhost:8081/api';
 
 const AI_API_BASE_URL =
-  import.meta.env.VITE_AI_API_BASE_URL || 'http://localhost:8000';
+  import.meta.env.VITE_AI_API_BASE_URL || 'http://localhost:8001';
 
 // Demo mode is the default for the office laptop.
 // Change VITE_DATA_MODE to LIVE when a backend is available.
@@ -37,7 +48,21 @@ async function apiRequest(endpoint, options = {}) {
   });
 
   if (!response.ok) {
-    const message = await response.text();
+    let message = await response.text();
+    try {
+      const errorData = JSON.parse(message);
+      message = errorData.detail || errorData.message || message;
+      if (typeof message === 'string') {
+        try {
+          const nestedError = JSON.parse(message);
+          message = nestedError.detail || message;
+        } catch {
+          // Keep a plain Spring error detail as-is.
+        }
+      }
+    } catch {
+      // Keep plain text error responses readable.
+    }
     throw new Error(message || `Request failed: ${response.status}`);
   }
 
@@ -117,6 +142,73 @@ export const addInventory = inventoryApi.create;
 export const updateInventory = inventoryApi.update;
 export const deleteInventory = inventoryApi.remove;
 
+export const getInventoryStock = (id) => isDemoMode
+  ? Promise.resolve(getDemoStockAccounting(id))
+  : apiRequest(`/inventory/${id}/stock`);
+
+export const getInventoryPolicy = (id) => isDemoMode
+  ? Promise.resolve({ inventoryId: Number(id), policyAvailable: Boolean(getDemoPolicy(id)), policy: getDemoPolicy(id) })
+  : apiRequest(`/inventory/${id}/policy`);
+
+export const saveInventoryPolicy = (id, policy) => isDemoMode
+  ? Promise.resolve(saveDemoPolicy(id, policy))
+  : apiRequest(`/inventory/${id}/policy`, { method: 'PUT', body: JSON.stringify(policy) });
+
+export const getInventoryAssessment = (id) => isDemoMode
+  ? Promise.resolve(getDemoInventoryAssessment(id))
+  : apiRequest(`/inventory/${id}/assessment`);
+
+export const getInventoryAssessments = () => isDemoMode
+  ? Promise.resolve(getDemoInventoryAssessments())
+  : apiRequest('/inventory/assessments');
+
+export const allocateInventory = (id, allocationReference, quantity) => isDemoMode
+  ? Promise.resolve(createDemoAllocation(id, allocationReference, quantity))
+  : apiRequest(`/inventory/${id}/allocations`, {
+      method: 'POST', body: JSON.stringify({ allocationReference, quantity }),
+    });
+
+export const getInventoryAllocations = (id) => isDemoMode
+  ? Promise.resolve(getDemoAllocations(id))
+  : apiRequest(`/inventory/${id}/allocations`);
+
+export const releaseInventoryAllocation = (id, reference) => isDemoMode
+  ? Promise.resolve(releaseDemoAllocation(id, reference))
+  : apiRequest(`/inventory/${id}/allocations/${encodeURIComponent(reference)}`, { method: 'DELETE' });
+
+export const getInventoryPurchaseOrders = (id) => isDemoMode
+  ? Promise.resolve(getDemoPurchaseOrders(id))
+  : apiRequest(`/inventory/${id}/purchase-orders`);
+
+export const createInventoryPurchaseOrder = (order) => isDemoMode
+  ? Promise.resolve(createDemoPurchaseOrder(order))
+  : apiRequest('/inventory/purchase-orders', {
+      method: 'POST', body: JSON.stringify({
+        orderNumber: order.orderNumber,
+        supplierId: order.supplierId,
+        warehouseId: order.warehouseId,
+        expectedDelivery: order.expectedDelivery || null,
+        lines: [{ inventoryId: order.inventoryId, orderedQuantity: order.orderedQuantity }],
+      }),
+    });
+
+export const receiveInventoryGoods = (orderId, lineId, receipt) => isDemoMode
+  ? Promise.resolve(receiveDemoGoods(orderId, lineId, receipt))
+  : apiRequest(`/inventory/purchase-orders/${orderId}/receipts`, {
+      method: 'POST', body: JSON.stringify({
+        purchaseOrderLineId: lineId,
+        receiptReference: receipt.receiptReference,
+        quantity: receipt.quantity,
+        actualReceiptDate: receipt.actualReceiptDate || null,
+      }),
+    });
+
+export const reviewInventoryAssessment = (id, assessmentKey, decision, note) => isDemoMode
+  ? Promise.resolve(saveDemoAssessmentReview(id, assessmentKey, decision, note))
+  : apiRequest(`/inventory/${id}/assessment/review`, {
+      method: 'POST', body: JSON.stringify({ assessmentKey, decision, note }),
+    });
+
 // Shipments
 export const getShipments = shipmentsApi.getAll;
 export const getShipmentById = shipmentsApi.getById;
@@ -149,9 +241,15 @@ export const restoreDemoData = () => {
 
 // System
 export const getSystemHealth = () => apiRequest('/health');
+export const getDatabaseHealth = () => apiRequest('/health/database');
 export const getSystemStatus = () => apiRequest('/status');
 export const getAiServiceHealth = () => aiApiRequest('/api/health/');
+export const getAiDatabaseHealth = () => aiApiRequest('/api/health/database');
+export const getAiReadiness = () => aiApiRequest('/api/health/readiness');
 
-// AI and forecasting remain independent of the demo data provider.
+// Live forecasts are coordinated through Spring Boot. DEMO mode keeps the
+// standalone AI service available without requiring the database-backed API.
 export const getDemandForecast = () =>
-  aiApiRequest('/api/forecast/demand');
+  isDemoMode
+    ? aiApiRequest('/api/forecast/demand?source=simulated')
+    : apiRequest('/forecast/demand');

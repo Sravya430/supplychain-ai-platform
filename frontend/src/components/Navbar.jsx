@@ -1,11 +1,11 @@
 import {Bell, Search, ChevronDown} from 'lucide-react';
 
-export default function Navbar(){
+export default function Navbar({ activePage = 'Overview' }){
     return(
         <header className="navbar">
             <div>
                 <span className="breadcrumb">Workspace /</span>
-                <strong>Overview</strong>
+                <strong>{activePage}</strong>
             </div>
 
             <div className="navbar-right">
@@ -14,7 +14,7 @@ export default function Navbar(){
                     <input placeholder = "Search anything ..."/>
                 </div>
 
-                <button className="icon-button" aria-label="Notifications">
+                <button className="icon-button" aria-label="Notifications unavailable" disabled title="Notifications are not connected">
                     <Bell size={19}/>
                 </button>
 

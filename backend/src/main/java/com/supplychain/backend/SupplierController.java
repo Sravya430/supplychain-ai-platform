@@ -5,13 +5,17 @@ import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.jdbc.support.GeneratedKeyHolder;
+import org.springframework.jdbc.support.KeyHolder;
 
+import java.sql.PreparedStatement;
+import java.sql.Statement;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.springframework.web.bind.annotation.CrossOrigin;
 
-@CrossOrigin(origins = "http://localhost:5173")
+@CrossOrigin(origins = "${app.cors.allowed-origin:http://localhost:5173}")
 @RestController
 @RequestMapping("/api/suppliers")
 public class SupplierController {
@@ -57,28 +61,19 @@ public class SupplierController {
             @RequestBody SupplierRequest supplier) {
 
         validate(supplier);
+        ensureSupplierCodeAvailable(supplier.supplierCode(), null);
 
         String sql = """
             INSERT INTO suppliers
             (supplier_code, supplier_name, contact_person, email,
              phone, category, city, country, rating, status)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            RETURNING *
             """;
 
-        return jdbcTemplate.queryForMap(
-            sql,
-            supplier.supplierCode(),
-            supplier.supplierName(),
-            supplier.contactPerson(),
-            supplier.email(),
-            supplier.phone(),
-            supplier.category(),
-            supplier.city(),
-            supplier.country(),
-            supplier.rating(),
-            supplier.status().toUpperCase()
-        );
+        long id = insertAndGetId(sql, supplier.supplierCode().trim(), supplier.supplierName().trim(),
+            supplier.contactPerson(), supplier.email(), supplier.phone(), supplier.category(), supplier.city(),
+            supplier.country(), supplier.rating(), supplier.status().toUpperCase());
+        return getSupplierById((int) id);
     }
 
     // PUT: Update a supplier
@@ -88,6 +83,7 @@ public class SupplierController {
             @RequestBody SupplierRequest supplier) {
 
         validate(supplier);
+        ensureSupplierCodeAvailable(supplier.supplierCode(), (long) id);
 
         String sql = """
             UPDATE suppliers
@@ -103,35 +99,27 @@ public class SupplierController {
                 status = ?,
                 updated_at = CURRENT_TIMESTAMP
             WHERE id = ?
-            RETURNING *
             """;
 
-        try {
-            return jdbcTemplate.queryForMap(
-                sql,
-                supplier.supplierCode(),
-                supplier.supplierName(),
-                supplier.contactPerson(),
-                supplier.email(),
-                supplier.phone(),
-                supplier.category(),
-                supplier.city(),
-                supplier.country(),
-                supplier.rating(),
-                supplier.status().toUpperCase(),
-                id
-            );
-        } catch (org.springframework.dao.EmptyResultDataAccessException e) {
+        if (jdbcTemplate.update(sql, supplier.supplierCode().trim(), supplier.supplierName().trim(),
+                supplier.contactPerson(), supplier.email(), supplier.phone(), supplier.category(), supplier.city(),
+                supplier.country(), supplier.rating(), supplier.status().toUpperCase(), id) == 0) {
             throw new ResponseStatusException(
                 HttpStatus.NOT_FOUND, "Supplier not found"
             );
         }
+        return getSupplierById(id);
     }
 
     // DELETE: Delete a supplier
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteSupplier(@PathVariable int id) {
+        Integer references = jdbcTemplate.queryForObject(
+            "SELECT COUNT(*) FROM purchase_orders WHERE supplier_id = ?", Integer.class, id);
+        if (references != null && references > 0)
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                "Supplier has purchase order history and cannot be deleted");
         int rows = jdbcTemplate.update(
             "DELETE FROM suppliers WHERE id = ?", id
         );
@@ -165,5 +153,27 @@ public class SupplierController {
                 "Invalid supplier details"
             );
         }
+    }
+
+    private void ensureSupplierCodeAvailable(String code, Long excludingId) {
+        String sql = "SELECT COUNT(*) FROM suppliers WHERE supplier_code = ?"
+            + (excludingId == null ? "" : " AND id <> ?");
+        Integer count = excludingId == null
+            ? jdbcTemplate.queryForObject(sql, Integer.class, code.trim())
+            : jdbcTemplate.queryForObject(sql, Integer.class, code.trim(), excludingId);
+        if (count != null && count > 0)
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Supplier code already exists");
+    }
+
+    private long insertAndGetId(String sql, Object... values) {
+        KeyHolder keys = new GeneratedKeyHolder();
+        jdbcTemplate.update(connection -> {
+            PreparedStatement statement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS);
+            for (int i = 0; i < values.length; i++) statement.setObject(i + 1, values[i]);
+            return statement;
+        }, keys);
+        Number key = (Number) keys.getKeyList().get(0).get("id");
+        if (key == null) throw new IllegalStateException("Database did not return the generated ID");
+        return key.longValue();
     }
 }

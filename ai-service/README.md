@@ -8,10 +8,18 @@ FastAPI service for demand forecasting and data exploration.
 python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-uvicorn app.main:app --reload
+python -m app.main
 ```
 
-Copy `.env.example` to `.env` to configure the optional database connection.
+On Windows PowerShell, use `python -m venv .venv`,
+`.\.venv\Scripts\Activate.ps1`, `pip install -r requirements.txt`, then
+`python -m app.main`. The service listens on `127.0.0.1:8001` by default.
+Set `APP_PORT` in this directory's `.env` to change it. The frontend and
+Spring Boot default to the same port; if it changes, configure
+`VITE_AI_API_BASE_URL` and `AI_SERVICE_BASE_URL` to the same origin.
+
+Copy `.env.example` to `.env` to configure the service port and optional
+database connection.
 The root health endpoint and seven-day forecast do not require PostgreSQL or
 `DATABASE_URL`. Database-backed `/api/data/*` and `/api/health/database`
 endpoints return service-unavailable responses when the URL is not configured.
@@ -142,3 +150,70 @@ unavailable. The model is not silently retrained when the API is called;
 train it explicitly before serving if the artifact is missing. PostgreSQL
 remains optional for both model evaluation and the simulated forecast
 endpoint.
+
+## Forecast inputs and model artifact
+
+The approved model is a `RandomForestRegressor`. The serving feature order is
+defined by `app/ml/demand_features.py`; artifact loading checks the serialized
+feature list, estimator identity, and feature count before inference. The
+seven-day recursive inference and its feature definitions are unchanged.
+
+Generate the artifact only with the established training pipeline, from the AI
+service directory and its project virtual environment:
+
+```powershell
+python -m app.scripts.train_demand_model
+```
+
+This pipeline uses deterministic **simulated** data from
+`app/ml/demand_data.py` and writes `artifacts/demand_forecast.joblib`. The
+`artifacts/` directory is intentionally excluded by the repository
+`.gitignore`; provision the generated artifact separately in each runtime.
+Training records the feature schema, Random Forest configuration, source, and
+Python, scikit-learn, joblib, NumPy, and pandas versions in new artifacts.
+Serving requires matching versions for metadata-bearing artifacts. Do not use
+an artifact from an incompatible runtime; verify it with:
+
+```powershell
+python -m app.scripts.test_demand_forecast
+```
+
+The training and serving environments need compatible Python, scikit-learn,
+joblib, NumPy, and pandas versions. The artifact is a Python pickle and must
+come from this project's trusted training pipeline.
+
+`GET /api/forecast/demand?source=simulated` is the explicit demonstration
+path. It forecasts a local synthetic generator and labels results
+`SIMULATED`. `GET /api/forecast/demand?source=actual` never falls back to
+simulated data. It requires at least 14 consecutive nonnegative observations
+per SKU/warehouse series, then remains unavailable until the demand source is
+verified and an approved model is trained for actual operational data. The
+current schema's `ACTUAL` label has no source provenance, and the current
+training pipeline is simulated-only. Missing, invalid, discontinuous, or
+insufficient history returns HTTP 503 with a reason.
+
+The frontend DEMO mode calls the simulated endpoint directly. LIVE mode calls
+Spring Boot, which explicitly requests `source=actual`; a failed actual
+forecast is surfaced to the user and is never replaced with a demo forecast.
+Seven daily predictions remain the only supported horizon. Simulated results
+are for software demonstration and do not establish business accuracy.
+
+Run the AI service unit suite from this directory with:
+
+```powershell
+python -m unittest discover -s tests -v
+```
+
+## Provisioning status
+
+The expected artifact path is `ai-service/artifacts/demand_forecast.joblib`.
+It is ignored by Git and must be produced with the established training script
+in a trusted compatible environment. On this Windows environment, that script
+was blocked when Windows Application Control prevented scikit-learn's
+`_isfinite` DLL from loading. No security controls were changed and no
+replacement model or binary was introduced. Regenerate and validate in an
+approved compatible Python environment using the commands above, then provision
+the ignored artifact at that exact path. Readiness is available from
+`GET /api/health/readiness`, which reports artifact loadability, DEMO
+forecast availability, actual record count, source verification, and LIVE
+forecast availability separately.

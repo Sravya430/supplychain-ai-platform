@@ -1,10 +1,4 @@
-CREATE EXTENSION IF NOT EXISTS vectors;
-
-CREATE TABLE IF NOT EXISTS system_status(
-    id SERIAL PRIMARY KEY,
-    service_name VARCHAR(100) NOT NULL,
-    status VARCHAR(50) NOT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
-
-INSERT INTO system_status (service_name, status) VALUES ('supplychain-database','running');
+-- Application schema is managed by the versioned Flyway migration at
+-- backend/src/main/resources/db/migration/V1__create_application_schema.sql.
+-- This legacy init script is intentionally empty so a new Docker volume never
+-- creates a second, incomplete schema outside the migration workflow.

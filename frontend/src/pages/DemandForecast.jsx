@@ -11,7 +11,8 @@ import {
   Warehouse,
 } from 'lucide-react';
 
-import { getDemandForecast } from '../services/api';
+import { getDemandForecast, getInventory } from '../services/api';
+import { matchForecastToInventory } from '../services/forecastMatching';
 
 function formatNumber(value) {
   return Number(value || 0).toLocaleString('en-IN');
@@ -51,7 +52,12 @@ async function fetchForecastResults() {
     throw new Error('The forecasting service returned an invalid response.');
   }
 
-  return response.data.results;
+  return response.data.results.map((product) => ({
+    ...product,
+    data_origin: product.data_origin ?? response.data.data_origin ?? null,
+    forecast_horizon_days:
+      product.forecast_horizon_days ?? response.data.forecast_horizon_days ?? null,
+  }));
 }
 
 function ForecastChart({ forecast }) {
@@ -184,6 +190,8 @@ function ForecastChart({ forecast }) {
 
 export default function DemandForecast() {
   const [forecastData, setForecastData] = useState([]);
+  const [inventory, setInventory] = useState([]);
+  const [inventoryError, setInventoryError] = useState('');
   const [selectedSku, setSelectedSku] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -216,6 +224,14 @@ export default function DemandForecast() {
 
   useEffect(() => {
     let active = true;
+
+    getInventory()
+      .then((records) => {
+        if (active) setInventory(records);
+      })
+      .catch((err) => {
+        if (active) setInventoryError(err.message || 'Inventory records are unavailable.');
+      });
 
     fetchForecastResults()
       .then((results) => {
@@ -250,6 +266,9 @@ export default function DemandForecast() {
   );
 
   const forecast = selectedProduct?.forecast || [];
+  const match = selectedProduct
+    ? matchForecastToInventory(selectedProduct, inventory)
+    : null;
 
   const totalDemand = forecast.reduce(
     (sum, item) => sum + Number(item.predicted_demand || 0),
@@ -306,16 +325,21 @@ export default function DemandForecast() {
         </button>
       </div>
 
-      <div className="forecast-data-notice">
-        <Activity size={17} />
-        <div>
-          <strong>DEMO MODE · SIMULATED DATA</strong>
-          <p>
-            Forecasts are generated from simulated historical
-            demand data. They are not actual business predictions.
-          </p>
+      {forecastData.length > 0 && (
+        <div className="forecast-data-notice">
+          <Activity size={17} />
+          <div>
+            <strong>{forecastData[0].data_origin || 'ORIGIN UNAVAILABLE'} FORECAST SOURCE</strong>
+            <p>
+              {forecastData[0].data_origin === 'SIMULATED'
+                ? 'Forecasts use generated demonstration demand and do not represent actual business demand.'
+                : forecastData[0].data_origin === 'ACTUAL'
+                  ? 'Forecasts use actual operational demand history.'
+                  : 'The service did not verify a demand data origin.'}
+            </p>
+          </div>
         </div>
-      </div>
+      )}
 
       {error && (
         <div className="forecast-error">
@@ -367,6 +391,28 @@ export default function DemandForecast() {
 
           {selectedProduct && (
             <>
+              <section className={`forecast-match-panel ${(inventoryError ? 'unavailable' : match.status).toLowerCase()}`}>
+                <div>
+                  <span className="forecast-match-label">INVENTORY IDENTITY</span>
+                  <strong>{inventoryError ? 'UNAVAILABLE' : match.status}</strong>
+                </div>
+                <p>
+                  {inventoryError
+                    ? `Inventory matching unavailable: ${inventoryError}`
+                    : match.status === 'MATCHED'
+                      ? `Matched to ${match.inventory.productName} at ${match.inventory.warehouse}.`
+                      : `No verified inventory connection. ${match.reasons
+                        .filter((reason) => reason !== 'SIMULATED_FORECAST' && reason !== 'FORECAST_ORIGIN_UNAVAILABLE')
+                        .map((reason) => reason.toLowerCase().replaceAll('_', ' '))
+                        .join('; ') || 'Identity could not be verified.'}.`}
+                </p>
+                <span className="simulated-tag">
+                  {match.forecast.dataOrigin === 'UNKNOWN'
+                    ? 'ORIGIN UNAVAILABLE'
+                    : match.forecast.dataOrigin}
+                </span>
+              </section>
+
               <div className="forecast-section-label">
                 <TrendingUp size={16} />
                 <span>FORECAST SUMMARY</span>
@@ -459,7 +505,7 @@ export default function DemandForecast() {
                           </td>
                           <td>
                             <span className="simulated-tag">
-                              SIMULATED
+                              {selectedProduct.data_origin || 'UNKNOWN'}
                             </span>
                           </td>
                         </tr>
@@ -481,8 +527,8 @@ export default function DemandForecast() {
 
       <div className="forecast-disclaimer">
         <Warehouse size={14} />
-        Predictions are generated using the trained Random Forest
-        model. Simulated input data is used in the current demo mode.
+        Forecasts use the approved Random Forest model when available. The
+        data-origin label identifies the input used for each forecast.
       </div>
     </div>
   );

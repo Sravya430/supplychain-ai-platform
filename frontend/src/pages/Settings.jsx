@@ -4,6 +4,9 @@ import { AlertTriangle, Database, RotateCcw } from 'lucide-react';
 import {
   getDataMode,
   getAiServiceHealth,
+  getAiDatabaseHealth,
+  getAiReadiness,
+  getDatabaseHealth,
   getSystemHealth,
   restoreDemoData,
 } from '../services/api';
@@ -26,13 +29,23 @@ export default function Settings() {
   const [error, setError] = useState('');
   const [serviceStatus, setServiceStatus] = useState({
     backend: 'Checking…',
+    database: 'Checking…',
     ai: 'Checking…',
+    aiDatabase: 'Checking…',
   });
+  const [forecastReadiness, setForecastReadiness] = useState(null);
+  const [readinessError, setReadinessError] = useState('');
 
   useEffect(() => {
     let active = true;
     const backendCheck = dataMode.mode === 'LIVE'
       ? getSystemHealth().then(
+          (response) => ({ status: 'fulfilled', value: response }),
+          (reason) => ({ status: 'rejected', reason })
+        )
+      : Promise.resolve(null);
+    const databaseCheck = dataMode.mode === 'LIVE'
+      ? getDatabaseHealth().then(
           (response) => ({ status: 'fulfilled', value: response }),
           (reason) => ({ status: 'rejected', reason })
         )
@@ -43,6 +56,14 @@ export default function Settings() {
       setServiceStatus((current) => ({
         ...current,
         backend: result ? describeConnection(result) : 'Not used in DEMO mode',
+      }));
+    });
+
+    databaseCheck.then((result) => {
+      if (!active) return;
+      setServiceStatus((current) => ({
+        ...current,
+        database: result ? describeConnection(result) : 'Not used in DEMO mode',
       }));
     });
 
@@ -58,6 +79,32 @@ export default function Settings() {
         }
       });
 
+    getAiReadiness()
+      .then((readiness) => {
+        if (active) {
+          setForecastReadiness(readiness);
+          setReadinessError('');
+        }
+      })
+      .catch((reason) => {
+        if (active) setReadinessError(reason.message || 'Forecast readiness is unavailable.');
+      });
+
+    const aiDatabaseCheck = dataMode.mode === 'LIVE'
+      ? getAiDatabaseHealth().then(
+          (response) => ({ status: 'fulfilled', value: response }),
+          (reason) => ({ status: 'rejected', reason })
+        )
+      : Promise.resolve(null);
+
+    aiDatabaseCheck.then((result) => {
+      if (!active) return;
+      setServiceStatus((current) => ({
+        ...current,
+        aiDatabase: result ? describeConnection(result) : 'Not used in DEMO mode',
+      }));
+    });
+
     return () => {
       active = false;
     };
@@ -65,7 +112,7 @@ export default function Settings() {
 
   function handleResetDemoData() {
     const confirmed = window.confirm(
-      'Restore the original simulated inventory, shipments, and suppliers? This will remove your demo changes.'
+      'Restore the original simulated inventory, policies, allocations, purchase orders, receipts and suppliers? This will remove your demo changes.'
     );
 
     if (!confirmed) return;
@@ -105,7 +152,24 @@ export default function Settings() {
           {dataMode.persisted ? 'Browser/API managed' : 'No'}
         </p>
         <p><strong>Spring Boot:</strong> {serviceStatus.backend}</p>
+        {dataMode.mode === 'LIVE' && <p><strong>PostgreSQL:</strong> {serviceStatus.database}</p>}
         <p><strong>AI service:</strong> {serviceStatus.ai}</p>
+        <p><strong>Model artifact:</strong> {readinessError || (forecastReadiness
+          ? forecastReadiness.modelArtifactLoadable
+            ? `Present and loadable (${forecastReadiness.artifactModel})`
+            : forecastReadiness.modelArtifactAvailable ? 'Present but not loadable' : 'Missing'
+          : 'Checking…')}</p>
+        <p><strong>DEMO forecast:</strong> {forecastReadiness
+          ? forecastReadiness.demoForecastOperational ? 'Operational' : 'Unavailable: model artifact is not loadable'
+          : readinessError ? `Unavailable: ${readinessError}` : 'Checking…'}</p>
+        <p><strong>Actual demand:</strong> {forecastReadiness
+          ? `${forecastReadiness.actualDemandLabeledRecords ?? 'Unavailable'} ACTUAL-labeled records · source verified: ${forecastReadiness.actualDemandSourceVerified ? 'yes' : 'no'}`
+          : readinessError ? `Unavailable: ${readinessError}` : 'Checking…'}</p>
+        <p><strong>Demand-history database:</strong> {forecastReadiness?.database || (readinessError ? 'Unavailable' : 'Checking…')}</p>
+        <p><strong>LIVE forecast:</strong> {forecastReadiness
+          ? forecastReadiness.actualForecastOperational ? 'Operational' : `Unavailable${forecastReadiness.reason ? `: ${forecastReadiness.reason}` : ''}`
+          : readinessError ? `Unavailable: ${readinessError}` : 'Checking…'}</p>
+        {dataMode.mode === 'LIVE' && <p><strong>AI database:</strong> {serviceStatus.aiDatabase}</p>}
 
         {dataMode.mode === 'DEMO' ? (
           <button

@@ -9,6 +9,7 @@ from app.database.connection import DatabaseConfigurationError
 from app.database.repository import (
     get_demand_history,
     get_demand_history_summary,
+    get_demand_history_origin_counts,
 )
 
 router = APIRouter(prefix="/api/data", tags=["Data Exploration"])
@@ -55,7 +56,7 @@ def demand_history():
     try:
         return {
             "records": get_demand_history(30),
-            "note": "These records are synthetic demonstration data.",
+            "note": "Each row includes its declared data_origin; ACTUAL labels are not source-verified.",
         }
 
     except DatabaseConfigurationError as error:
@@ -74,12 +75,15 @@ def demand_history():
 @router.get("/demand-history/summary")
 def demand_history_summary():
     try:
+        summary = get_demand_history_summary()
+        origins = get_demand_history_origin_counts()
         return {
-            "summary": get_demand_history_summary(),
-            "data_origin": "SIMULATED",
+            "summary": summary,
+            "origin_counts": origins,
+            "data_origin": "MIXED" if len(origins) > 1 else (origins[0]["data_origin"] if origins else "NONE"),
             "note": (
-                "This dataset is synthetic and must not be "
-                "interpreted as actual business demand."
+                "ACTUAL is a declared label only; the current schema does not "
+                "record source provenance or validation evidence."
             ),
         }
 

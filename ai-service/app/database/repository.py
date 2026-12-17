@@ -99,6 +99,22 @@ def get_demand_history(limit=30):
     return fetch_all(query, (limit,))
 
 
+def get_demand_history_by_origin(data_origin):
+    """Read the complete demand series for one explicitly selected origin."""
+    query = """
+        SELECT
+            sku,
+            warehouse,
+            demand_date,
+            demand_quantity,
+            data_origin
+        FROM demand_history
+        WHERE data_origin = %s
+        ORDER BY sku, warehouse, demand_date
+    """
+    return fetch_all(query, (data_origin,))
+
+
 def get_demand_history_summary():
     query = """
         SELECT
@@ -113,3 +129,17 @@ def get_demand_history_summary():
     """
 
     return fetch_all(query)[0]
+
+
+def get_demand_history_origin_counts():
+    query = """
+        SELECT data_origin, COUNT(*) AS total_records,
+               COUNT(DISTINCT sku) AS product_count,
+               COUNT(DISTINCT (sku, warehouse)) AS series_count,
+               MIN(demand_date) AS first_date,
+               MAX(demand_date) AS last_date
+        FROM demand_history
+        GROUP BY data_origin
+        ORDER BY data_origin
+    """
+    return fetch_all(query)

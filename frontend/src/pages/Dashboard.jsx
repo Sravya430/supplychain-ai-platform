@@ -18,6 +18,7 @@ import {
   getInventory,
   getShipments,
   getSuppliers,
+  getInventoryAssessments,
   isDemoDataMode,
 } from '../services/api';
 
@@ -26,13 +27,15 @@ function fetchDashboardData() {
     getInventory(),
     getShipments(),
     getSuppliers(),
+    getInventoryAssessments(),
   ]);
 }
 
-export default function Dashboard() {
+export default function Dashboard({ onNavigate }) {
   const [inventory, setInventory] = useState([]);
   const [shipments, setShipments] = useState([]);
   const [suppliers, setSuppliers] = useState([]);
+  const [assessments, setAssessments] = useState([]);
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -42,12 +45,13 @@ export default function Dashboard() {
       setLoading(true);
       setError('');
 
-      const [inventoryData, shipmentData, supplierData] =
+      const [inventoryData, shipmentData, supplierData, assessmentData] =
         await fetchDashboardData();
 
       setInventory(inventoryData);
       setShipments(shipmentData);
       setSuppliers(supplierData);
+      setAssessments(assessmentData);
     } catch (err) {
       console.error('Dashboard loading error:', err);
       setError('Unable to load operational data.');
@@ -61,11 +65,12 @@ export default function Dashboard() {
 
     Promise.resolve()
       .then(fetchDashboardData)
-      .then(([inventoryData, shipmentData, supplierData]) => {
+      .then(([inventoryData, shipmentData, supplierData, assessmentData]) => {
         if (!active) return;
         setInventory(inventoryData);
         setShipments(shipmentData);
         setSuppliers(supplierData);
+        setAssessments(assessmentData);
       })
       .catch((err) => {
         if (!active) return;
@@ -94,9 +99,13 @@ export default function Dashboard() {
     (shipment) => shipment.status === 'DELAYED'
   );
 
-  const lowStockItems = inventory.filter(
-    (item) => Number(item.quantity) <= 50
-  );
+  const inventoryAttention = assessments.filter((item) => [
+    'MONITOR', 'REORDER_RECOMMENDED', 'CRITICAL_STOCK_RISK', 'POLICY_CONFLICT', 'INSUFFICIENT_DATA',
+  ].includes(item.status));
+  const pendingReviews = assessments.filter((item) => item.review?.available
+    && item.review?.decision === 'PENDING').length;
+  const incomingUnits = assessments.reduce((sum, item) => sum
+    + (Number(item.stock?.confirmedIncoming) || 0), 0);
 
   const recentShipments = [...shipments]
     .sort((a, b) => b.id - a.id)
@@ -167,10 +176,10 @@ export default function Dashboard() {
         />
 
         <StatCard
-          title="Delayed Shipments"
-          value={loading ? '...' : delayedShipments.length}
-          change={`${lowStockItems.length} low-stock products`}
-          description="requiring attention"
+          title="Inventory requiring attention"
+          value={loading ? '...' : error ? '—' : inventoryAttention.length}
+          change={error ? 'Assessment unavailable' : `${pendingReviews} reviews awaiting decision`}
+          description={error ? 'Risk status unavailable' : `${assessments.filter((item) => item.status === 'CRITICAL_STOCK_RISK').length} critical risks`}
           icon={AlertTriangle}
         />
 
@@ -186,7 +195,7 @@ export default function Dashboard() {
               <p>Latest shipment activity across your supply chain.</p>
             </div>
 
-            <button className="text-button">
+            <button className="text-button" onClick={() => onNavigate?.('Shipments')}>
               View all <ArrowUpRight size={15} />
             </button>
           </div>
@@ -240,8 +249,10 @@ export default function Dashboard() {
             <AlertTriangle size={20} />
           </div>
 
-          {!loading && delayedShipments.length === 0 &&
-           lowStockItems.length === 0 ? (
+          {!loading && error ? (
+            <div className="empty-state"><p>Inventory assessment alerts are unavailable.</p></div>
+          ) : !loading && delayedShipments.length === 0 &&
+           inventoryAttention.length === 0 ? (
             <div className="empty-state">
               <p>No operational alerts right now.</p>
             </div>
@@ -257,16 +268,15 @@ export default function Dashboard() {
                 </div>
               ))}
 
-              {lowStockItems.map((item) => (
-                <div className="alert-item" key={`stock-${item.id}`}>
-                  <span className="alert-dot warning" />
+              {inventoryAttention.map((item) => (
+                <button className="alert-item inventory-dashboard-alert" key={`assessment-${item.inventoryId}`}
+                  onClick={() => onNavigate?.('Inventory')}>
+                  <span className={`alert-dot ${item.status === 'CRITICAL_STOCK_RISK' || item.status === 'POLICY_CONFLICT' ? 'critical' : 'warning'}`} />
                   <div>
-                    <strong>Low inventory warning</strong>
-                    <p>
-                      {item.product_name}: {item.quantity} units remaining.
-                    </p>
+                    <strong>{String(item.status).replaceAll('_', ' ')}</strong>
+                    <p>{item.identity?.productName} · {item.identity?.warehouse} · available {item.stock?.availableStock ?? '—'}</p>
                   </div>
-                </div>
+                </button>
               ))}
             </>
           )}
@@ -275,6 +285,10 @@ export default function Dashboard() {
 
       </section>
 
+      <p className="dashboard-inventory-footnote">
+        {error ? 'Assessment summary unavailable' : `${assessments.filter((item) => item.status === 'INSUFFICIENT_DATA').length} insufficient-data assessments · ${incomingUnits.toLocaleString('en-IN')} confirmed incoming units`}
+      </p>
+
       <section className="ai-banner">
 
         <div className="ai-icon">
@@ -282,15 +296,14 @@ export default function Dashboard() {
         </div>
 
         <div className="ai-description">
-          <h3>SupplyChain AI Assistant</h3>
+          <h3>Demand Forecasting</h3>
           <p>
-            Ask questions about inventory, shipments and supply chain
-            operations.
+            Check seven-day forecast readiness and its data source.
           </p>
         </div>
 
-        <button className="ai-button">
-          Explore AI Assistant <ArrowRight size={16} />
+        <button className="ai-button" onClick={() => onNavigate?.('Demand Forecast')}>
+          Open forecasts <ArrowRight size={16} />
         </button>
 
       </section>

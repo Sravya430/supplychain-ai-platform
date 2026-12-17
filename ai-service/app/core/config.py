@@ -10,7 +10,9 @@ BASE_DIR = Path(__file__).resolve().parents[2]
 class Settings(BaseSettings):
     APP_NAME: str = "SupplyChain AI Intelligence Service"
     APP_ENV: str = "development"
-    APP_PORT: int = 8000
+    APP_PORT: int = 8001
+    FRONTEND_ORIGIN: str = "http://localhost:5173"
+    BACKEND_ORIGIN: str = "http://localhost:8081"
 
     DATABASE_URL: str | None = None
 

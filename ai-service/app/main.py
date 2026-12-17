@@ -15,8 +15,8 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
-        "http://localhost:5173",
-        "http://localhost:8081",
+        settings.FRONTEND_ORIGIN,
+        settings.BACKEND_ORIGIN,
     ],
     allow_credentials=True,
     allow_methods=["*"],
@@ -33,3 +33,9 @@ def root():
         "status": "running",
         "documentation": "/docs",
     }
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    uvicorn.run(app, host="127.0.0.1", port=settings.APP_PORT)

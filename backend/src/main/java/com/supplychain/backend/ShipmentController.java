@@ -5,13 +5,17 @@ import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.jdbc.support.GeneratedKeyHolder;
+import org.springframework.jdbc.support.KeyHolder;
 
+import java.sql.PreparedStatement;
+import java.sql.Statement;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.springframework.web.bind.annotation.CrossOrigin;
 
-@CrossOrigin(origins = "http://localhost:5173")
+@CrossOrigin(origins = "${app.cors.allowed-origin:http://localhost:5173}")
 @RestController
 @RequestMapping("/api/shipments")
 public class ShipmentController {
@@ -57,27 +61,19 @@ public class ShipmentController {
             @RequestBody ShipmentRequest shipment) {
 
         validate(shipment);
+        ensureTrackingNumberAvailable(shipment.trackingNumber(), null);
 
         String sql = """
             INSERT INTO shipments
             (tracking_number, sku, product_name, quantity,
              origin, destination, carrier, status, estimated_delivery)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-            RETURNING *
             """;
 
-        return jdbcTemplate.queryForMap(
-            sql,
-            shipment.trackingNumber(),
-            shipment.sku(),
-            shipment.productName(),
-            shipment.quantity(),
-            shipment.origin(),
-            shipment.destination(),
-            shipment.carrier(),
-            shipment.status().toUpperCase(),
-            shipment.estimatedDelivery()
-        );
+        long id = insertAndGetId(sql, shipment.trackingNumber().trim(), shipment.sku(), shipment.productName(),
+            shipment.quantity(), shipment.origin(), shipment.destination(), shipment.carrier(),
+            shipment.status().toUpperCase(), shipment.estimatedDelivery());
+        return getShipmentById((int) id);
     }
 
     // PUT: Update a shipment
@@ -87,6 +83,7 @@ public class ShipmentController {
             @RequestBody ShipmentRequest shipment) {
 
         validate(shipment);
+        ensureTrackingNumberAvailable(shipment.trackingNumber(), (long) id);
 
         String sql = """
             UPDATE shipments
@@ -101,28 +98,16 @@ public class ShipmentController {
                 estimated_delivery = ?,
                 updated_at = CURRENT_TIMESTAMP
             WHERE id = ?
-            RETURNING *
             """;
 
-        try {
-            return jdbcTemplate.queryForMap(
-                sql,
-                shipment.trackingNumber(),
-                shipment.sku(),
-                shipment.productName(),
-                shipment.quantity(),
-                shipment.origin(),
-                shipment.destination(),
-                shipment.carrier(),
-                shipment.status().toUpperCase(),
-                shipment.estimatedDelivery(),
-                id
-            );
-        } catch (org.springframework.dao.EmptyResultDataAccessException e) {
+        if (jdbcTemplate.update(sql, shipment.trackingNumber().trim(), shipment.sku(), shipment.productName(),
+                shipment.quantity(), shipment.origin(), shipment.destination(), shipment.carrier(),
+                shipment.status().toUpperCase(), shipment.estimatedDelivery(), id) == 0) {
             throw new ResponseStatusException(
                 HttpStatus.NOT_FOUND, "Shipment not found"
             );
         }
+        return getShipmentById(id);
     }
 
     // DELETE: Delete a shipment
@@ -166,5 +151,27 @@ public class ShipmentController {
                 "Invalid shipment details"
             );
         }
+    }
+
+    private void ensureTrackingNumberAvailable(String trackingNumber, Long excludingId) {
+        String sql = "SELECT COUNT(*) FROM shipments WHERE tracking_number = ?"
+            + (excludingId == null ? "" : " AND id <> ?");
+        Integer count = excludingId == null
+            ? jdbcTemplate.queryForObject(sql, Integer.class, trackingNumber.trim())
+            : jdbcTemplate.queryForObject(sql, Integer.class, trackingNumber.trim(), excludingId);
+        if (count != null && count > 0)
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Tracking number already exists");
+    }
+
+    private long insertAndGetId(String sql, Object... values) {
+        KeyHolder keys = new GeneratedKeyHolder();
+        jdbcTemplate.update(connection -> {
+            PreparedStatement statement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS);
+            for (int i = 0; i < values.length; i++) statement.setObject(i + 1, values[i]);
+            return statement;
+        }, keys);
+        Number key = (Number) keys.getKeyList().get(0).get("id");
+        if (key == null) throw new IllegalStateException("Database did not return the generated ID");
+        return key.longValue();
     }
 }

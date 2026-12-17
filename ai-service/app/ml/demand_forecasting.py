@@ -1,8 +1,10 @@
 
 from pathlib import Path
+import platform
 import pandas as pd
 import joblib
 import numpy as np
+import sklearn
 
 from sklearn.ensemble import RandomForestRegressor
 from sklearn.metrics import mean_absolute_error, mean_squared_error
@@ -27,6 +29,13 @@ def build_random_forest():
 
 
 def train_model(data):
+    origins = set(data.get("data_origin", pd.Series(dtype=str)).dropna().unique())
+    if origins != {"SIMULATED"}:
+        raise ValueError(
+            "The established Random Forest pipeline only accepts explicitly "
+            "SIMULATED training data."
+        )
+
     featured_data = create_features(data)
 
     # Chronological split: reserve the last 30 days for testing.
@@ -71,6 +80,25 @@ def train_model(data):
         {
             "model": model,
             "features": FEATURE_COLUMNS,
+            "metadata": {
+                "model_type": "RandomForestRegressor",
+                "training_data_origin": "SIMULATED",
+                "training_data_source": "generate_demand_data",
+                "training_config": {
+                    "n_estimators": 200,
+                    "max_depth": 12,
+                    "min_samples_leaf": 2,
+                    "random_state": 42,
+                    "n_jobs": -1,
+                },
+                "scikit_learn_version": sklearn.__version__,
+                "runtime_versions": {
+                    "python": platform.python_version(),
+                    "joblib": joblib.__version__,
+                    "numpy": np.__version__,
+                    "pandas": pd.__version__,
+                },
+            },
         },
         model_path,
     )

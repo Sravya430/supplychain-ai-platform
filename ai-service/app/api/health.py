@@ -2,6 +2,8 @@
 from fastapi import APIRouter, HTTPException
 
 from app.database.connection import get_connection
+from app.database.repository import get_demand_history_origin_counts
+from app.ml.forecast_service import ForecastUnavailable, load_model, MODEL_PATH
 
 router = APIRouter(prefix="/api/health", tags=["Health"])
 
@@ -45,3 +47,48 @@ def database_health():
     finally:
         if connection is not None:
             connection.close()
+
+
+@router.get("/readiness")
+def forecast_readiness():
+    artifact_available = MODEL_PATH.exists()
+    artifact_loadable = False
+    artifact_error = None
+    if artifact_available:
+        try:
+            load_model()
+            artifact_loadable = True
+        except (FileNotFoundError, ForecastUnavailable) as error:
+            artifact_error = str(error)
+        except Exception:
+            artifact_error = "Artifact validation failed in the serving runtime."
+    else:
+        artifact_error = "The configured demand_forecast.joblib artifact is missing."
+
+    origin_counts = []
+    database_available = False
+    try:
+        origin_counts = get_demand_history_origin_counts()
+        database_available = True
+    except Exception:
+        pass
+
+    counts = {row["data_origin"]: int(row["total_records"]) for row in origin_counts}
+    actual_labeled_records = counts.get("ACTUAL", 0) if database_available else None
+    simulated_records = counts.get("SIMULATED", 0) if database_available else None
+    return {
+        "service": "UP",
+        "database": "UP" if database_available else "UNAVAILABLE",
+        "demandHistoryAvailable": database_available,
+        "modelArtifactAvailable": artifact_available,
+        "modelArtifactLoadable": artifact_loadable,
+        "artifactModel": "RandomForestRegressor" if artifact_loadable else None,
+        "demoForecastOperational": artifact_loadable,
+        "actualDemandLabeledRecords": actual_labeled_records,
+        "simulatedDemandRecords": simulated_records,
+        "actualDemandSourceVerified": False,
+        "actualForecastOperational": False,
+        "forecastHorizonDays": 7,
+        "reason": artifact_error,
+        "note": "ACTUAL labels are not source-verified by the current database schema; the established model pipeline is simulated-only.",
+    }

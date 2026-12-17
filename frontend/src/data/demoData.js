@@ -203,3 +203,37 @@ export const DEMO_SUPPLIERS = [
     status: 'INACTIVE',
   },
 ];
+
+// These policies, allocations and open order are controlled demo records.
+// They are simulated inputs, not recommendations based on business history.
+export const DEMO_REPLENISHMENT_POLICIES = [
+  { id: 1, inventory_id: 1, safety_stock: 50, target_stock: 300, minimum_order_quantity: 50, pack_size: 10, maximum_stock_level: 500, supplier_lead_time_days: 4, status: 'ACTIVE', effective_date: '2026-01-01' },
+  { id: 2, inventory_id: 2, safety_stock: 10, target_stock: 60, minimum_order_quantity: 5, pack_size: 5, maximum_stock_level: 100, supplier_lead_time_days: 8, status: 'ACTIVE', effective_date: '2026-01-01' },
+  { id: 3, inventory_id: 3, safety_stock: 35, target_stock: 200, minimum_order_quantity: 30, pack_size: 10, maximum_stock_level: 300, supplier_lead_time_days: 5, status: 'ACTIVE', effective_date: '2026-01-01' },
+  { id: 4, inventory_id: 4, safety_stock: 26, target_stock: 80, minimum_order_quantity: 10, pack_size: 10, maximum_stock_level: 140, supplier_lead_time_days: 0, status: 'ACTIVE', effective_date: '2026-01-01' },
+  { id: 5, inventory_id: 5, safety_stock: 20, target_stock: 130, minimum_order_quantity: 25, pack_size: 5, maximum_stock_level: 200, supplier_lead_time_days: 6, status: 'ACTIVE', effective_date: '2026-01-01' },
+  { id: 6, inventory_id: 6, safety_stock: 60, target_stock: 600, minimum_order_quantity: 100, pack_size: 50, maximum_stock_level: 1000, supplier_lead_time_days: 3, status: 'ACTIVE', effective_date: '2026-01-01' },
+  { id: 7, inventory_id: 7, safety_stock: 15, target_stock: 100, minimum_order_quantity: 10, pack_size: 10, maximum_stock_level: 180, supplier_lead_time_days: 5, status: 'ACTIVE', effective_date: '2026-01-01' },
+  { id: 8, inventory_id: 8, safety_stock: 20, target_stock: 100, minimum_order_quantity: 20, pack_size: 10, maximum_stock_level: 160, supplier_lead_time_days: 7, status: 'ACTIVE', effective_date: '2026-01-01' },
+];
+
+export const DEMO_ALLOCATIONS = [
+  { id: 1, inventory_id: 2, allocation_reference: 'DEMO-ALLOC-002', quantity: 5, status: 'ACTIVE' },
+  { id: 2, inventory_id: 4, allocation_reference: 'DEMO-ALLOC-004', quantity: 2, status: 'ACTIVE' },
+];
+
+export const DEMO_PURCHASE_ORDERS = [
+  {
+    id: 1,
+    order_number: 'DEMO-PO-001',
+    supplier_id: 4,
+    warehouse: 'Chennai Logistics Hub',
+    expected_delivery: '2026-12-22',
+    status: 'ORDERED',
+    created_at: '2026-12-15',
+    lines: [{ id: 1, inventory_id: 8, ordered_quantity: 30, received_quantity: 0 }],
+    receipts: [],
+  },
+];
+
+export const DEMO_ASSESSMENT_REVIEWS = [];

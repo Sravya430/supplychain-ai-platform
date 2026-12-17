@@ -1,26 +1,51 @@
 services:
+  # Manages the already-running database while attaching its existing volume.
   postgres:
     image: pgvector/pgvector:pg16
     container_name: supplychain-postgres
     restart: unless-stopped
-
     environment:
       POSTGRES_DB: supplychain_db
       POSTGRES_USER: supplychain_user
-      POSTGRES_PASSWORD: supplychain_dev_password
-
+      POSTGRES_PASSWORD: ${POSTGRES_MAINTENANCE_PASSWORD:?Set POSTGRES_MAINTENANCE_PASSWORD in the root .env file}
     ports:
       - "5432:5432"
+    volumes:
+      - postgres_legacy_data:/var/lib/postgresql/data
+      - ./database/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
+  postgres-dev:
+    image: pgvector/pgvector:pg16
+    profiles: [database]
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: postgres
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?Set POSTGRES_ADMIN_PASSWORD in the root .env file}
+      DB_NAME: ${DB_NAME:-nitisara_db}
+      DB_USERNAME: ${DB_USERNAME:-nitisara_user}
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in the root .env file}
+    ports:
+      # Keep the optional container separate from a native PostgreSQL on port 5432.
+      - "${DOCKER_DB_PORT:-5433}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./database/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
-
+      - ./database/create_app_role.sql:/docker-entrypoint-initdb.d/02-create-app-role.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U supplychain_user -d supplychain_db"]
+      test: ["CMD-SHELL", "pg_isready -U $${DB_USERNAME} -d $${DB_NAME}"]
       interval: 10s
       timeout: 5s
       retries: 5
 
 volumes:
+  postgres_legacy_data:
+    external: true
+    name: nitisara_postgres_data
   postgres_data:
+    # Isolated from the already-running nitisara_postgres_data volume/container.
+    name: nitisara_dev_postgres_data
