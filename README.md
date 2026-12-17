@@ -38,7 +38,7 @@ Open `http://localhost:5173`. Settings can restore the original simulated sample
 
 ## LIVE setup
 
-Prerequisites: Java 21, PostgreSQL, Python with the AI service dependencies, and Node.js/npm. Configure a local database and application role. Copy `.env.example` to `.env` in the repository root and set a unique strong `DB_PASSWORD` locally. Do not commit `.env` or put real credentials in shell history. Backend process variables override values from that file.
+Prerequisites: Java 17 or newer, PostgreSQL, Python with the AI service dependencies, and Node.js/npm. Configure a local database and application role. Copy `.env.example` to `.env` in the repository root and set a unique strong `DB_PASSWORD` locally. Do not commit `.env` or put real credentials in shell history. Backend process variables override values from that file.
 
 Start PostgreSQL independently, then run the backend from `backend/` so Flyway can apply the versioned schema migrations:
 
