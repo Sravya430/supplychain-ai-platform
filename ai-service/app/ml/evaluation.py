@@ -1,4 +1,5 @@
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Mapping
+from time import perf_counter
 
 import numpy as np
 import pandas as pd
@@ -203,12 +204,13 @@ def rolling_origin_dates(
 
 def _metrics_by_model(records):
     actual = [record["actual"] for record in records]
+    model_names = tuple(records[0]["forecasts"])
     return {
         model_name: calculate_metrics(
             actual,
             [record["forecasts"][model_name] for record in records],
         )
-        for model_name in MODEL_NAMES
+        for model_name in model_names
     }
 
 
@@ -244,6 +246,7 @@ def evaluate_rolling_origins(
     horizon_days=7,
     step_days=7,
     model_factory: Callable = build_random_forest,
+    model_factories: Mapping[str, Callable] | None = None,
 ):
     frame, dates, series_count = _evaluation_panel(data)
     origins = rolling_origin_dates(
@@ -253,6 +256,23 @@ def evaluate_rolling_origins(
         step_days=step_days,
     )
 
+    candidate_factories = dict(model_factories or {})
+    reserved_names = set(MODEL_NAMES)
+    if reserved_names.intersection(candidate_factories):
+        raise ValueError(
+            "Additional model names cannot replace a production model or baseline."
+        )
+    if any(not callable(factory) for factory in candidate_factories.values()):
+        raise TypeError("Every model factory must be callable.")
+
+    model_factories_by_name = {
+        "random_forest": model_factory,
+        **candidate_factories,
+    }
+    training_times = {
+        model_name: []
+        for model_name in model_factories_by_name
+    }
     prediction_records = []
     for origin in origins:
         training_history = frame.loc[frame["date"] <= origin].copy()
@@ -262,11 +282,19 @@ def evaluate_rolling_origins(
                 f"No training feature rows are available at origin {origin.date()}."
             )
 
-        model = model_factory()
-        model.fit(
-            training_features[FEATURE_COLUMNS],
-            training_features["demand_quantity"],
-        )
+        fitted_models = {}
+        for model_name, factory in model_factories_by_name.items():
+            model = factory()
+            fit_started = perf_counter()
+            model.fit(
+                training_features[FEATURE_COLUMNS],
+                training_features["demand_quantity"],
+            )
+            training_times[model_name].append({
+                "origin": origin.date().isoformat(),
+                "seconds": perf_counter() - fit_started,
+            })
+            fitted_models[model_name] = model
 
         future_data = frame.loc[
             (frame["date"] > origin)
@@ -295,14 +323,17 @@ def evaluate_rolling_origins(
                 )
 
             forecasts = {
-                "random_forest": [
+                model_name: [
                     item["predicted_demand"]
                     for item in forecast_product(
                         model,
                         history,
                         days=horizon_days,
                     )
-                ],
+                ]
+                for model_name, model in fitted_models.items()
+            }
+            forecasts.update({
                 "naive": naive_forecast(
                     history["demand_quantity"],
                     horizon_days,
@@ -315,7 +346,7 @@ def evaluate_rolling_origins(
                     history["demand_quantity"],
                     horizon_days,
                 ),
-            }
+            })
 
             for horizon_index, target_date in enumerate(expected_targets):
                 prediction_records.append({
@@ -359,6 +390,16 @@ def evaluate_rolling_origins(
             "metrics": _metrics_by_model(records),
         })
 
+    per_origin = []
+    for (origin,), records in _group_records(
+        prediction_records,
+        ("origin",),
+    ):
+        per_origin.append({
+            "origin": origin,
+            "metrics": _metrics_by_model(records),
+        })
+
     data_origins = (
         sorted(frame["data_origin"].dropna().astype(str).unique())
         if "data_origin" in frame.columns
@@ -395,10 +436,21 @@ def evaluate_rolling_origins(
             "configuration": RANDOM_FOREST_PARAMS.copy(),
             "feature_columns": FEATURE_COLUMNS.copy(),
         },
+        "model_training_times": {
+            model_name: {
+                "total_seconds": float(sum(entry["seconds"] for entry in timings)),
+                "mean_seconds_per_origin": float(
+                    np.mean([entry["seconds"] for entry in timings])
+                ),
+                "per_origin": timings,
+            }
+            for model_name, timings in training_times.items()
+        },
         "metrics": {
             "overall": _metrics_by_model(prediction_records),
             "per_product": per_product,
             "per_horizon_day": per_horizon,
+            "per_origin": per_origin,
             "zero_handling": {
                 "mape": (
                     "Zero-actual observations are excluded from the MAPE "

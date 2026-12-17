@@ -217,3 +217,193 @@ the ignored artifact at that exact path. Readiness is available from
 `GET /api/health/readiness`, which reports artifact loadability, DEMO
 forecast availability, actual record count, source verification, and LIVE
 forecast availability separately.
+
+## Phase C.1 experimental model comparison
+
+Run the controlled candidate experiment without replacing or retraining the
+serving artifact:
+
+```bash
+python -m app.scripts.evaluate_demand_experiments
+```
+
+The comparison writes
+[`reports/demand_forecast_experiment_comparison.json`](./reports/demand_forecast_experiment_comparison.json)
+and leaves the Phase B benchmark report untouched. Every estimator is fitted
+at the same 12 rolling origins, on the same rows and ordered features, and
+uses the serving recursive seven-day forecast function. The three baselines
+retain their Phase B definitions. The JSON report includes overall,
+per-series, per-horizon-day, and per-origin metrics, per-origin estimator
+fit times, model configurations, random seeds, and reproducibility metadata.
+
+The candidate configurations are fixed experiments, not tuned production
+settings:
+
+| Candidate | Configuration |
+| --- | --- |
+| Extra Trees | 200 trees, max depth 12, min leaf 2, max features 1.0, seed 42 |
+| Gradient Boosting | 100 estimators, learning rate 0.05, max depth 2, min leaf 2, squared-error loss, seed 42 |
+| HistGradientBoosting | 100 iterations, learning rate 0.05, max leaf nodes 15, min leaf 10, L2 1.0, early stopping disabled, seed 42 |
+
+### Experimental results
+
+These are measured on the same 720-row simulated dataset as Phase B. They
+are not production accuracy claims.
+
+| Model | MAE | RMSE | MAPE (%) | WAPE (%) |
+| --- | ---: | ---: | ---: | ---: |
+| Random Forest (serving benchmark) | 0.9554 | 1.3898 | 14.7436 | 14.6175 |
+| Extra Trees (experimental) | 0.9018 | 1.2990 | 14.2666 | 13.7978 |
+| Gradient Boosting (experimental) | 0.9167 | 1.3474 | 14.2653 | 14.0255 |
+| HistGradientBoosting (experimental) | 0.9792 | 1.4547 | 14.6853 | 14.9818 |
+| Naive | 1.4762 | 2.1903 | 26.1302 | 22.5865 |
+| Moving average (7) | 1.2521 | 1.7889 | 20.2773 | 19.1582 |
+| Seasonal naive (7) | 1.1399 | 1.7432 | 17.1171 | 17.4408 |
+
+Per-series MAE:
+
+| SKU / warehouse | Random Forest | Extra Trees | Gradient Boosting | HistGradientBoosting | Naive | Moving average (7) | Seasonal naive (7) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| SKU-1001 / Mumbai | 0.5000 | 0.5238 | 0.5119 | 0.5238 | 0.8452 | 0.6582 | 0.5357 |
+| SKU-1002 / Bengaluru | 1.8690 | 1.7381 | 1.7976 | 2.0119 | 2.8214 | 2.6071 | 2.3452 |
+| SKU-1003 / Hyderabad | 0.5000 | 0.4524 | 0.4286 | 0.4286 | 0.7262 | 0.5544 | 0.5000 |
+| SKU-1004 / Chennai | 0.9524 | 0.8929 | 0.9286 | 0.9524 | 1.5119 | 1.1888 | 1.1786 |
+
+Estimator MAE by forecast horizon day:
+
+| Horizon day | Random Forest | Extra Trees | Gradient Boosting | HistGradientBoosting |
+| --- | ---: | ---: | ---: | ---: |
+| 1 | 1.0417 | 0.9583 | 1.0833 | 1.1042 |
+| 2 | 0.9583 | 0.9583 | 0.9375 | 0.9583 |
+| 3 | 0.5000 | 0.6667 | 0.5625 | 0.5625 |
+| 4 | 1.2083 | 1.0417 | 1.1667 | 1.2083 |
+| 5 | 0.8542 | 0.9375 | 0.8750 | 0.9167 |
+| 6 | 0.9167 | 0.7917 | 0.8750 | 0.9375 |
+| 7 | 1.2083 | 0.9583 | 0.9167 | 1.1667 |
+
+Extra Trees and Gradient Boosting improve all four aggregate metrics in this
+run, but neither dominates consistently: each has lower MAE than Random
+Forest at 7 of 12 origins, while performance varies by series and horizon.
+HistGradientBoosting is worse on overall MAE, RMSE, and WAPE. These findings
+justify further controlled investigation of Extra Trees and Gradient
+Boosting, not a production model change. The benchmark Random Forest,
+`demand_forecast.joblib`, forecast service, and API response are unchanged.
+
+Per-origin score variation, small simulated sample size, absent zero-demand
+actuals, calendar continuity assumptions, and stockout-censored demand limit
+the conclusions. Real demand history and explicit missing-demand policies
+are required before production evaluation.
+
+## Phase C.2 seed robustness
+
+Run the seed-sensitivity experiment with the same rolling origins and recursive
+forecast logic:
+
+```bash
+python -m app.scripts.evaluate_demand_robustness
+```
+
+The report is written to
+[`reports/demand_forecast_robustness.json`](./reports/demand_forecast_robustness.json).
+It compares Extra Trees and Gradient Boosting at seeds 7, 21, 42, 84, and 123
+against the unchanged Random Forest reference. Each run uses the same 12
+origins and 336 target records; only the candidate estimator's random seed
+varies. Reported standard deviations are population standard deviations
+across seeds.
+
+| Candidate | MAE mean ± SD (range) | RMSE mean ± SD | WAPE mean ± SD |
+| --- | ---: | ---: | ---: |
+| Random Forest reference | 0.9554 (fixed) | 1.3898 (fixed) | 14.6175% (fixed) |
+| Extra Trees | 0.9006 ± 0.0072 (0.8929–0.9137) | 1.3217 ± 0.0126 | 13.7796% ± 0.1100 |
+| Gradient Boosting | 0.9167 ± 0.0000 (0.9167–0.9167) | 1.3474 ± 0.0000 | 14.0255% ± 0.0000 |
+
+Extra Trees won 10, tied 0, and lost 2 origins by MAE; its mean origin-level
+MAE difference versus Random Forest was -0.0548 (SD 0.0659). Gradient
+Boosting won 7, tied 0, and lost 5; its mean difference was -0.0387
+(SD 0.1511), showing greater origin-to-origin variability. Both candidates
+consistently underperformed the Random Forest on SKU-1001 / Mumbai when
+averaged across seeds, although both improved the other three series on
+average. Horizon-day errors fluctuated rather than increasing monotonically.
+
+Mean fit time per origin on the recorded machine was 0.0778 seconds for Extra
+Trees, 0.0390 seconds for Gradient Boosting, and 0.1144 seconds for Random
+Forest; total experiment time was 72.54 seconds. These timings are
+environment-dependent, and model memory/artifact sizes were not measured.
+Gradient Boosting produced identical predictions across these seeds on this
+dataset, so the seed sweep does not demonstrate broader robustness. All
+results are from simulated demand and are not production accuracy claims.
+The production Random Forest configuration, serving artifact, endpoint, API
+contract, Phase B report, and Phase C.1 comparison report remain unchanged.
+
+## Phase C.3 controlled Extra Trees tuning
+
+Run the bounded tuning experiment:
+
+```bash
+python -m app.scripts.tune_extra_trees
+```
+
+The generated results are in
+[`reports/demand_forecast_tuning.json`](./reports/demand_forecast_tuning.json).
+The experiment uses the same simulated 720-row dataset, 12 weekly origins,
+seven-day recursive forecast, feature ordering, and five seeds (7, 21, 42,
+84, 123). All ten configurations are fitted together at each origin so they
+share training rows and target records. Seed 42 reproduces the Phase C.1
+control, and all five control seeds reproduce Phase C.2. The runner validates
+those reports and refuses to write to any of the prior report paths.
+
+The predefined subset includes the 200-tree / depth-12 / leaf-2 / 1.0-feature
+control, one-factor variations for tree count (100, 400), depth (8, unlimited),
+leaf size (1, 4), feature fraction (0.8), and two limited interactions:
+depth 8 with leaf size 4, and 400 trees with feature fraction 0.8. The JSON
+records the rationale for each; this is not a Cartesian search.
+
+Overall metrics are seed means; MAE includes population standard deviation
+and range. Origin W/T/L counts compare each configuration with the existing
+Extra Trees control by mean MAE over seeds at that origin.
+
+| Configuration (trees / depth / leaf / features) | MAE mean ± SD (range) | RMSE mean | MAPE mean (%) | WAPE mean (%) | Origins W/T/L vs control |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Control (200 / 12 / 2 / 1.0) | 0.9006 ± 0.0072 (0.8929–0.9137) | 1.3217 | 14.2162 | 13.7796 | 0 / 12 / 0 |
+| 100 trees | 0.8988 ± 0.0073 (0.8869–0.9077) | 1.3269 | 14.2080 | 13.7523 | 7 / 1 / 4 |
+| 400 trees | 0.8929 ± 0.0103 (0.8810–0.9077) | 1.3156 | 14.1153 | 13.6612 | 6 / 4 / 2 |
+| Depth 8 | 0.9018 ± 0.0073 (0.8929–0.9137) | 1.3159 | 14.1292 | 13.7978 | 5 / 2 / 5 |
+| Unlimited depth | 0.9048 ± 0.0116 (0.8899–0.9256) | 1.3260 | 14.2917 | 13.8434 | 7 / 1 / 4 |
+| Leaf size 1 | 0.9232 ± 0.0035 (0.9167–0.9256) | 1.3392 | 14.6758 | 14.1257 | 3 / 1 / 8 |
+| Leaf size 4 | 0.8905 ± 0.0069 (0.8780–0.8988) | 1.2905 | 13.9436 | 13.6248 | 5 / 1 / 6 |
+| Feature fraction 0.8 | 0.9036 ± 0.0036 (0.8988–0.9077) | 1.3107 | 14.3124 | 13.8251 | 6 / 0 / 6 |
+| Depth 8 / leaf 4 | 0.8935 ± 0.0105 (0.8810–0.9107) | 1.2981 | 14.0194 | 13.6703 | 5 / 0 / 7 |
+| 400 trees / features 0.8 | 0.8982 ± 0.0039 (0.8929–0.9048) | 1.3063 | 14.2328 | 13.7432 | 6 / 0 / 6 |
+
+Leaf size 4 had the best aggregate metrics, but its paired MAE improvement
+over control was modest (0.0101), and it won only 5 of 12 origins, tied 1,
+and lost 6. The 12-origin median paired change was a 0.0036 increase in MAE.
+Across the five seeds it improved MAE in three runs and tied in two. Its
+paired seed-average MAE was better on SKU-1001 / Mumbai (-0.0548) and
+SKU-1002 / Bengaluru (-0.0286), but worse on SKU-1003 / Hyderabad (+0.0119)
+and SKU-1004 / Chennai (+0.0310) versus control.
+
+| Horizon day | Leaf-size-4 MAE change vs control |
+| ---: | ---: |
+| 1 | +0.0333 |
+| 2 | -0.0542 |
+| 3 | -0.1083 |
+| 4 | +0.0875 |
+| 5 | -0.0583 |
+| 6 | +0.0333 |
+| 7 | -0.0042 |
+
+Negative differences favor leaf size 4. It does not improve every horizon.
+The 400-tree configuration also lowered aggregate MAE, but doubled approximate
+serialized size and increased mean fit time per origin from 0.0790 seconds
+for control to 0.1429 seconds. Leaf size 4 averaged 0.0772 seconds per origin
+and about 3.4 MiB of in-memory pickle size versus 6.8 MiB for control; no
+candidate artifacts were written. These single-machine timings and pickle
+sizes are environment-dependent.
+
+**Recommendation:** retain the existing Extra Trees control for future
+experiments. Leaf size 4 is a candidate for further validation, but its
+mixed origin, product, and horizon results do not demonstrate a consistent
+improvement on this small simulated dataset. This result does not change or
+replace the production Random Forest. Real demand data and a larger set of
+origins are required before drawing operational conclusions.

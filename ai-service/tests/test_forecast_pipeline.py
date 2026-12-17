@@ -5,6 +5,7 @@ import pytest
 
 from app.ml import forecast_service
 from app.ml.demand_features import FEATURE_COLUMNS, create_features
+from app.ml.demand_forecasting import build_random_forest
 
 
 def make_history(days=30):
@@ -73,12 +74,15 @@ def test_load_model_rejects_incompatible_feature_metadata(
         lambda _path: {"model": object(), "features": features},
     )
 
-    with pytest.raises(ValueError, match="feature names or ordering"):
+    with pytest.raises(
+        forecast_service.ForecastUnavailable,
+        match="feature schema",
+    ):
         forecast_service.load_model()
 
 
 def test_load_model_accepts_matching_feature_metadata(monkeypatch, tmp_path):
-    model = object()
+    model = build_random_forest()
     artifact_path = tmp_path / "model.joblib"
     artifact_path.touch()
     monkeypatch.setattr(forecast_service, "MODEL_PATH", artifact_path)

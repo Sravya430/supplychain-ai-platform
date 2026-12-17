@@ -11,6 +11,7 @@ from app.ml.demand_features import (
     create_features,
     validate_demand_data,
 )
+from app.ml.demand_forecasting import RANDOM_FOREST_PARAMS, build_random_forest
 from app.ml.evaluation import (
     MODEL_NAMES,
     calculate_metrics,
@@ -20,6 +21,11 @@ from app.ml.evaluation import (
     rolling_origin_dates,
     seasonal_naive_forecast,
 )
+from app.ml.experimental_models import (
+    EXPERIMENTAL_MODEL_CONFIGS,
+    EXPERIMENTAL_MODEL_FACTORIES,
+)
+from app.ml.forecast_service import forecast_product
 
 
 def make_panel(days=100):
@@ -93,6 +99,7 @@ def test_evaluation_predictions_do_not_depend_on_future_actuals():
         horizon_days=7,
         step_days=7,
         model_factory=small_forest,
+        model_factories={"test_candidate": small_forest},
     )
     changed_result = evaluate_rolling_origins(
         changed_future,
@@ -100,6 +107,7 @@ def test_evaluation_predictions_do_not_depend_on_future_actuals():
         horizon_days=7,
         step_days=7,
         model_factory=small_forest,
+        model_factories={"test_candidate": small_forest},
     )
 
     original_first_fold = [
@@ -298,8 +306,135 @@ def test_missing_git_metadata_is_reported_as_unavailable(monkeypatch):
     assert evaluate_demand_model.get_git_worktree_dirty() is None
 
 
+def test_production_random_forest_configuration_is_unchanged():
+    expected = {
+        "n_estimators": 200,
+        "max_depth": 12,
+        "min_samples_leaf": 2,
+        "random_state": 42,
+        "n_jobs": -1,
+    }
+
+    assert RANDOM_FOREST_PARAMS == expected
+    model = build_random_forest()
+    assert {
+        name: model.get_params()[name]
+        for name in expected
+    } == expected
+
+
+def test_experimental_candidates_fit_recurse_and_share_evaluation_windows():
+    data = make_panel(days=32)
+    options = {
+        "min_history_days": 15,
+        "horizon_days": 7,
+        "step_days": 7,
+    }
+    baseline_result = evaluate_rolling_origins(data, **options)
+    first = evaluate_rolling_origins(
+        data,
+        **options,
+        model_factories=EXPERIMENTAL_MODEL_FACTORIES,
+    )
+    second = evaluate_rolling_origins(
+        data,
+        **options,
+        model_factories=EXPERIMENTAL_MODEL_FACTORIES,
+    )
+
+    expected_names = set(MODEL_NAMES) | set(EXPERIMENTAL_MODEL_FACTORIES)
+    assert first["prediction_records"] == second["prediction_records"]
+    assert first["metrics"] == second["metrics"]
+    assert set(first["metrics"]["overall"]) == expected_names
+    assert first["evaluation"]["forecast_origins"] == (
+        baseline_result["evaluation"]["forecast_origins"]
+    )
+
+    training = create_features(data)
+    for model_name, factory in EXPERIMENTAL_MODEL_FACTORIES.items():
+        estimator = factory()
+        estimator.fit(
+            training[FEATURE_COLUMNS],
+            training["demand_quantity"],
+        )
+        assert list(estimator.feature_names_in_) == FEATURE_COLUMNS
+        history = data.loc[data["warehouse"] == "North"]
+        forecast = forecast_product(estimator, history, days=7)
+        assert len(forecast) == 7
+        assert [item["day"] for item in forecast] == list(range(1, 8))
+        assert estimator.get_params()["random_state"] == (
+            EXPERIMENTAL_MODEL_CONFIGS[model_name]["random_seed"]
+        )
+
+    origins = first["evaluation"]["forecast_origins"]
+    assert [
+        item["origin"] for item in first["metrics"]["per_origin"]
+    ] == origins
+    assert set(first["model_training_times"]) == {
+        "random_forest",
+        *EXPERIMENTAL_MODEL_FACTORIES,
+    }
+    for model_times in first["model_training_times"].values():
+        assert [item["origin"] for item in model_times["per_origin"]] == origins
+        assert model_times["total_seconds"] >= 0
+
+    for model_name in (
+        "naive",
+        "moving_average_7",
+        "seasonal_naive_7",
+    ):
+        assert first["metrics"]["overall"][model_name] == (
+            baseline_result["metrics"]["overall"][model_name]
+        )
+        assert [
+            record["forecasts"][model_name]
+            for record in first["prediction_records"]
+        ] == [
+            record["forecasts"][model_name]
+            for record in baseline_result["prediction_records"]
+        ]
+
+    for origin in origins:
+        origin_records = [
+            record
+            for record in first["prediction_records"]
+            if record["origin"] == origin
+        ]
+        assert {
+            record["target_date"]
+            for record in origin_records
+        } == {
+            record["target_date"]
+            for record in baseline_result["prediction_records"]
+            if record["origin"] == origin
+        }
+        assert all(
+            set(record["forecasts"]) == expected_names
+            for record in origin_records
+        )
+
+
+@pytest.mark.parametrize(
+    ("model_factories", "error"),
+    [
+        ({"random_forest": small_forest}, ValueError),
+        ({"naive": small_forest}, ValueError),
+        ({"candidate": None}, TypeError),
+    ],
+)
+def test_additional_factories_cannot_replace_benchmarks_or_be_invalid(
+    model_factories,
+    error,
+):
+    with pytest.raises(error):
+        evaluate_rolling_origins(
+            make_panel(days=32),
+            min_history_days=15,
+            model_factories=model_factories,
+        )
+
+
 def test_forecast_recursion_feeds_predictions_into_next_day():
-    from app.ml.forecast_service import forecast_product
 
     class IncrementLastDemandModel:
         def predict(self, features):
