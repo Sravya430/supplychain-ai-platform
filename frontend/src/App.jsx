@@ -11,11 +11,26 @@ import Suppliers from './pages/Suppliers';
 import Analytics from './pages/Analytics';
 import DemandForecast from './pages/DemandForecast';
 import Settings from './pages/Settings';
+import { useAuth } from './services/authContext';
 
 import './App.css';
 
 function App() {
   const [activePage, setActivePage] = useState('Overview');
+  const auth = useAuth();
+
+  if (auth.status === 'loading') {
+    return <AuthGate title="Checking your session" message="Connecting securely to Nitisara…" />;
+  }
+  if (auth.status === 'disabled') {
+    return <AuthGate title="Sign-in is not configured" message="Set up the local OIDC provider and backend client settings to enable authenticated access." />;
+  }
+  if (auth.status === 'error') {
+    return <AuthGate title="Sign-in service unavailable" message={auth.error} />;
+  }
+  if (auth.status === 'anonymous') {
+    return <AuthGate title="Sign in to Nitisara" message={auth.error || 'Use your organization account to continue.'} onLogin={auth.login} />;
+  }
 
   function renderPage() {
     switch (activePage) {
@@ -65,13 +80,28 @@ function App() {
       <Sidebar
         activePage={activePage}
         onNavigate={setActivePage}
+        roles={auth.user.roles}
       />
 
       <main className="main-area">
-        <Navbar activePage={activePage} />
+        <Navbar activePage={activePage} user={auth.user} onLogout={auth.logout} />
         {renderPage()}
       </main>
     </div>
+  );
+}
+
+function AuthGate({ title, message, onLogin }) {
+  const failed = new URLSearchParams(window.location.search).get('auth') === 'failed';
+  return (
+    <main className="auth-gate">
+      <section className="panel auth-gate-panel">
+        <div className="brand-icon">N</div>
+        <h1>{title}</h1>
+        <p>{failed ? 'Sign-in did not complete. Check your account access and try again.' : message}</p>
+        {onLogin && <button className="primary-button" onClick={onLogin}>Continue with Keycloak</button>}
+      </section>
+    </main>
   );
 }
 

@@ -2380,3 +2380,27 @@
     align-items: flex-start;
   }
 }
+.auth-gate {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: #f5f7fa;
+}
+
+.auth-gate-panel {
+  width: min(100%, 460px);
+  padding: 36px;
+  text-align: center;
+}
+
+.auth-gate-panel h1 { margin: 20px 0 8px; }
+.auth-gate-panel p { color: #617083; line-height: 1.5; margin-bottom: 24px; }
+.logout-button {
+  border: 0;
+  background: transparent;
+  color: #334155;
+  font: inherit;
+  cursor: pointer;
+  margin-left: 12px;
+}

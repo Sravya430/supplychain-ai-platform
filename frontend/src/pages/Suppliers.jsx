@@ -2,6 +2,7 @@
 import ResourceManagement from '../components/management/ResourceManagement';
 import { getSuppliers, addSupplier, updateSupplier, deleteSupplier } from '../services/api';
 import { Users, Star, CheckCircle } from 'lucide-react';
+import { useAuth } from '../services/authContext';
 
 const api = {
   getAll: getSuppliers,
@@ -101,5 +102,6 @@ const config = {
 };
 
 export default function Suppliers() {
-  return <ResourceManagement config={config} api={api} />;
+  const { hasRole } = useAuth();
+  return <ResourceManagement config={config} api={api} canMutate={hasRole('ADMIN', 'OPERATIONS_MANAGER')} />;
 }

@@ -5,7 +5,7 @@ import {
   X, AlertTriangle, ChevronRight
 } from 'lucide-react';
 
-export default function ResourceManagement({ config, api }) {
+export default function ResourceManagement({ config, api, canMutate = true }) {
   const [records, setRecords] = useState([]);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
@@ -207,10 +207,10 @@ export default function ResourceManagement({ config, api }) {
           <p>{config.description}</p>
         </div>
 
-        <button className="primary-button" onClick={openAddForm}>
+        {canMutate && <button className="primary-button" onClick={openAddForm}>
           <Plus size={17} />
           Add {config.singular}
-        </button>
+        </button>}
       </div>
 
       {error && (
@@ -318,7 +318,7 @@ export default function ResourceManagement({ config, api }) {
                       {column.label}
                     </th>
                   ))}
-                  <th className="actions-heading">ACTIONS</th>
+                  {canMutate && <th className="actions-heading">ACTIONS</th>}
                 </tr>
               </thead>
 
@@ -356,7 +356,7 @@ export default function ResourceManagement({ config, api }) {
                       );
                     })}
 
-                    <td>
+                    {canMutate && <td>
                       <div className="resource-row-actions">
                         <button
                           className="row-edit"
@@ -373,7 +373,7 @@ export default function ResourceManagement({ config, api }) {
                           <Trash2 size={15} />
                         </button>
                       </div>
-                    </td>
+                    </td>}
                   </tr>
                 ))}
               </tbody>

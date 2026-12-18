@@ -2,6 +2,7 @@
 import ResourceManagement from '../components/management/ResourceManagement';
 import { getShipments, addShipment, updateShipment, deleteShipment } from '../services/api';
 import { Truck, Package, AlertTriangle } from 'lucide-react';
+import { useAuth } from '../services/authContext';
 
 const api = {
   getAll: getShipments,
@@ -106,5 +107,6 @@ const config = {
 };
 
 export default function Shipments() {
-  return <ResourceManagement config={config} api={api} />;
+  const { hasRole } = useAuth();
+  return <ResourceManagement config={config} api={api} canMutate={hasRole('ADMIN', 'OPERATIONS_MANAGER')} />;
 }

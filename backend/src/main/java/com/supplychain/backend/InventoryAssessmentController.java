@@ -1,12 +1,10 @@
 package com.supplychain.backend;
 
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.http.HttpStatus;
-import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -21,17 +19,19 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-@CrossOrigin(origins = "${app.cors.allowed-origin:http://localhost:5173}")
 @RestController
 @RequestMapping("/api/inventory")
 public class InventoryAssessmentController {
     private final JdbcTemplate jdbc;
     private final RestClient aiClient;
+    private final AppUserService users;
 
     public InventoryAssessmentController(
             JdbcTemplate jdbc,
+            AppUserService users,
             @Value("${app.ai-service.base-url:http://localhost:8001}") String aiBaseUrl) {
         this.jdbc = jdbc;
+        this.users = users;
         this.aiClient = RestClient.create(aiBaseUrl);
     }
 
@@ -84,6 +84,8 @@ public class InventoryAssessmentController {
                     """, decision, request.note(), id, request.assessmentKey());
             }
         }
+        users.recordOperationalEvent(users.requireCurrentUserId(), "ASSESSMENT_REVIEWED", "INVENTORY", id,
+            "decision=" + decision + ";assessmentKey=" + request.assessmentKey());
         return getAssessment(id);
     }
 

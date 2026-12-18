@@ -7,27 +7,28 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.jdbc.support.KeyHolder;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.sql.PreparedStatement;
 import java.sql.Statement;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import org.springframework.web.bind.annotation.CrossOrigin;
 
-@CrossOrigin(origins = "${app.cors.allowed-origin:http://localhost:5173}")
 @RestController
 @RequestMapping("/api/suppliers")
 public class SupplierController {
 
     private final JdbcTemplate jdbcTemplate;
+    private final AppUserService users;
 
     private static final Set<String> VALID_STATUSES = Set.of(
         "ACTIVE", "INACTIVE", "UNDER_REVIEW"
     );
 
-    public SupplierController(JdbcTemplate jdbcTemplate) {
+    public SupplierController(JdbcTemplate jdbcTemplate, AppUserService users) {
         this.jdbcTemplate = jdbcTemplate;
+        this.users = users;
     }
 
     // GET: Retrieve all suppliers
@@ -57,6 +58,7 @@ public class SupplierController {
     // POST: Create a supplier
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
+    @Transactional
     public Map<String, Object> addSupplier(
             @RequestBody SupplierRequest supplier) {
 
@@ -73,11 +75,14 @@ public class SupplierController {
         long id = insertAndGetId(sql, supplier.supplierCode().trim(), supplier.supplierName().trim(),
             supplier.contactPerson(), supplier.email(), supplier.phone(), supplier.category(), supplier.city(),
             supplier.country(), supplier.rating(), supplier.status().toUpperCase());
+        users.recordOperationalEvent(users.requireCurrentUserId(), "SUPPLIER_CREATED", "SUPPLIER", id,
+            "supplierCode=" + supplier.supplierCode().trim());
         return getSupplierById((int) id);
     }
 
     // PUT: Update a supplier
     @PutMapping("/{id}")
+    @Transactional
     public Map<String, Object> updateSupplier(
             @PathVariable int id,
             @RequestBody SupplierRequest supplier) {
@@ -108,12 +113,15 @@ public class SupplierController {
                 HttpStatus.NOT_FOUND, "Supplier not found"
             );
         }
+        users.recordOperationalEvent(users.requireCurrentUserId(), "SUPPLIER_UPDATED", "SUPPLIER", id,
+            "supplierCode=" + supplier.supplierCode().trim());
         return getSupplierById(id);
     }
 
     // DELETE: Delete a supplier
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Transactional
     public void deleteSupplier(@PathVariable int id) {
         Integer references = jdbcTemplate.queryForObject(
             "SELECT COUNT(*) FROM purchase_orders WHERE supplier_id = ?", Integer.class, id);
@@ -129,6 +137,7 @@ public class SupplierController {
                 HttpStatus.NOT_FOUND, "Supplier not found"
             );
         }
+        users.recordOperationalEvent(users.requireCurrentUserId(), "SUPPLIER_DELETED", "SUPPLIER", id, "");
     }
 
     // Validate supplier details

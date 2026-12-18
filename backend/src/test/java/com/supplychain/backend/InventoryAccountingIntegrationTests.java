@@ -1,6 +1,8 @@
 package com.supplychain.backend;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.AfterEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpStatus;
@@ -10,12 +12,19 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
+import org.springframework.security.oauth2.core.oidc.OidcIdToken;
+import org.springframework.security.oauth2.core.oidc.user.DefaultOidcUser;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.time.Instant;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -29,6 +38,29 @@ class InventoryAccountingIntegrationTests {
     @Autowired InventoryAssessmentController assessments;
     @Autowired SupplierController suppliers;
     @Autowired ShipmentController shipments;
+
+    private long actorId;
+
+    @BeforeEach
+    void authenticateDirectControllerCalls() {
+        String subject = "integration-" + UUID.randomUUID();
+        jdbc.update("INSERT INTO app_users (oidc_issuer, oidc_subject, display_name, enabled) VALUES (?, ?, ?, TRUE)",
+            "https://issuer.test/realm", subject, "Integration Actor");
+        actorId = jdbc.queryForObject("SELECT id FROM app_users WHERE oidc_subject = ?", Long.class, subject);
+        jdbc.update("INSERT INTO app_user_roles (user_id, role) VALUES (?, 'ADMIN')", actorId);
+        Instant now = Instant.now();
+        OidcIdToken token = new OidcIdToken("test-token", now, now.plusSeconds(3600),
+            Map.of("iss", "https://issuer.test/realm", "sub", subject));
+        DefaultOidcUser principal = new DefaultOidcUser(
+            Set.of(new SimpleGrantedAuthority("ROLE_ADMIN")), token);
+        SecurityContextHolder.getContext().setAuthentication(
+            new OAuth2AuthenticationToken(principal, principal.getAuthorities(), "keycloak"));
+    }
+
+    @AfterEach
+    void clearAuthentication() {
+        SecurityContextHolder.clearContext();
+    }
 
     @Test
     void oneSkuCanHaveSeparateWarehouseRowsButNotDuplicateWarehouseRows() {
@@ -71,6 +103,43 @@ class InventoryAccountingIntegrationTests {
     }
 
     @Test
+    void manualStockAdjustmentsAreReasonedAndRecordedWithAuthenticatedActor() {
+        Map<String, Object> item = createInventory(token("ADJ"), "Adjustment test", token("WH"), 10);
+        long id = ((Number) item.get("id")).longValue();
+
+        Map<String, Object> result = accounting.adjustStock(id,
+            new StockAdjustmentRequest(7, "Damaged during cycle count", "COUNT-42"));
+
+        assertEquals(10, result.get("previousQuantity"));
+        assertEquals(7, result.get("newQuantity"));
+        assertEquals(-3, result.get("quantityDelta"));
+        List<Map<String, Object>> movements = jdbc.queryForList(
+            "SELECT * FROM inventory_movements WHERE inventory_id = ? ORDER BY id", id);
+        assertEquals(2, movements.size());
+        assertEquals("OPENING", movements.get(0).get("movement_type"));
+        assertEquals("MANUAL_ADJUSTMENT", movements.get(1).get("movement_type"));
+        assertEquals(actorId, ((Number) movements.get(1).get("actor_user_id")).longValue());
+        assertEquals("Damaged during cycle count", movements.get(1).get("reason"));
+        assertEquals(7, accounting.getStockAccounting(id).get("onHand"));
+    }
+
+    @Test
+    void directInventoryUpdateCannotChangeOnHandQuantity() {
+        Map<String, Object> item = createInventory(token("PUTQ"), "No quantity edit", token("WH"), 10);
+        long id = ((Number) item.get("id")).longValue();
+        InventoryRequest changed = new InventoryRequest((String) item.get("sku"), "No quantity edit", "Test", 9,
+            new BigDecimal("1.00"), (String) item.get("warehouse"));
+
+        ResponseStatusException error = assertThrows(ResponseStatusException.class,
+            () -> inventory.updateInventory((int) id, changed));
+
+        assertEquals(HttpStatus.BAD_REQUEST, error.getStatusCode());
+        assertEquals(1, jdbc.queryForObject(
+            "SELECT COUNT(*) FROM inventory_movements WHERE inventory_id = ?", Integer.class, id));
+        assertEquals(10, accounting.getStockAccounting(id).get("onHand"));
+    }
+
+    @Test
     void partialReceiptsAreIdempotentAndReconcileIncomingAndOnHand() {
         Map<String, Object> item = createInventory(token("PO"), "Purchase test", token("WH"), 5);
         long itemId = ((Number) item.get("id")).longValue();
@@ -103,6 +172,41 @@ class InventoryAccountingIntegrationTests {
         assertEquals(105, accounting.getStockAccounting(itemId).get("onHand"));
         assertEquals("RECEIVED", jdbc.queryForObject(
             "SELECT status FROM purchase_orders WHERE id = ?", String.class, orderId));
+    }
+
+    @Test
+    void receiptCancellationReversesStockAndRetainsAuditableReceiptHistory() {
+        Map<String, Object> item = createInventory(token("CANCEL"), "Receipt cancellation", token("WH"), 5);
+        long itemId = ((Number) item.get("id")).longValue();
+        long warehouseId = ((Number) item.get("warehouse_id")).longValue();
+        long supplierId = createSupplier();
+        Map<String, Object> order = accounting.createPurchaseOrder(new PurchaseOrderRequest(
+            token("ORDER"), supplierId, warehouseId, null,
+            List.of(new PurchaseOrderRequest.Line(itemId, 8))));
+        long orderId = ((Number) order.get("id")).longValue();
+        long lineId = jdbc.queryForObject(
+            "SELECT id FROM purchase_order_lines WHERE purchase_order_id = ?", Long.class, orderId);
+        String reference = token("RCPT");
+        accounting.receiveGoods(orderId, new GoodsReceiptRequest(lineId, reference, 4, LocalDate.now()));
+        long receiptId = jdbc.queryForObject("SELECT id FROM goods_receipts WHERE receipt_reference = ?",
+            Long.class, reference);
+
+        Map<String, Object> cancelled = accounting.cancelReceipt(orderId, receiptId,
+            new InventoryAccountingController.ReceiptCancellationRequest("Supplier delivered the wrong item"));
+
+        assertEquals(5, cancelled.get("onHand"));
+        assertEquals(0, jdbc.queryForObject(
+            "SELECT received_quantity FROM purchase_order_lines WHERE id = ?", Integer.class, lineId));
+        assertEquals("ORDERED", jdbc.queryForObject(
+            "SELECT status FROM purchase_orders WHERE id = ?", String.class, orderId));
+        assertEquals(1, jdbc.queryForObject(
+            "SELECT COUNT(*) FROM goods_receipts WHERE id = ? AND cancelled_at IS NOT NULL AND cancelled_by = ?",
+            Integer.class, receiptId, actorId));
+        assertEquals(List.of("OPENING", "GOODS_RECEIPT", "GOODS_RECEIPT_REVERSAL"), jdbc.queryForList(
+            "SELECT movement_type FROM inventory_movements WHERE inventory_id = ? ORDER BY id", String.class, itemId));
+        assertEquals(HttpStatus.CONFLICT, assertThrows(ResponseStatusException.class,
+            () -> accounting.cancelReceipt(orderId, receiptId,
+                new InventoryAccountingController.ReceiptCancellationRequest("Duplicate cancellation"))).getStatusCode());
     }
 
     @Test
@@ -145,6 +249,7 @@ class InventoryAccountingIntegrationTests {
         } finally {
             jdbc.update("DELETE FROM goods_receipts WHERE purchase_order_line_id = ?", lineId);
             jdbc.update("DELETE FROM purchase_orders WHERE id = ?", orderId);
+            jdbc.update("DELETE FROM inventory_movements WHERE inventory_id = ?", itemId);
             jdbc.update("DELETE FROM inventory WHERE id = ?", itemId);
             jdbc.update("DELETE FROM products WHERE sku = ?", sku);
             jdbc.update("DELETE FROM warehouses WHERE id = ?", warehouseId);
@@ -265,9 +370,9 @@ class InventoryAccountingIntegrationTests {
         Map<String, Object> item = createInventory(token("ITEM"), "CRUD product", token("WH"), 4);
         int itemId = ((Number) item.get("id")).intValue();
         Map<String, Object> updated = inventory.updateInventory(itemId,
-            new InventoryRequest((String) item.get("sku"), "CRUD product updated", "Test", 6,
+            new InventoryRequest((String) item.get("sku"), "CRUD product updated", "Test", 4,
                 new BigDecimal("2.50"), (String) item.get("warehouse")));
-        assertEquals(6, updated.get("quantity"));
+        assertEquals(4, updated.get("quantity"));
         assertNotNull(inventory.getInventoryById(itemId));
 
         SupplierRequest supplier = new SupplierRequest(suffix, "Supplier " + suffix, null, null, null,
@@ -294,9 +399,9 @@ class InventoryAccountingIntegrationTests {
 
         Map<String, Object> deletable = createInventory(token("DELETE"), "Delete test", token("WH"), 1);
         int deletableId = ((Number) deletable.get("id")).intValue();
-        inventory.deleteInventory(deletableId);
-        assertEquals(HttpStatus.NOT_FOUND, assertThrows(ResponseStatusException.class,
-            () -> inventory.getInventoryById(deletableId)).getStatusCode());
+        assertEquals(HttpStatus.CONFLICT, assertThrows(ResponseStatusException.class,
+            () -> inventory.deleteInventory(deletableId)).getStatusCode());
+        assertNotNull(inventory.getInventoryById(deletableId));
     }
 
     private Map<String, Object> createInventory(String sku, String product, String warehouse, int quantity) {

@@ -14,10 +14,9 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        settings.FRONTEND_ORIGIN,
-        settings.BACKEND_ORIGIN,
-    ],
+    # Browser clients use the authenticated Spring BFF. FastAPI is a private
+    # loopback service and deliberately does not grant the frontend CORS access.
+    allow_origins=[],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

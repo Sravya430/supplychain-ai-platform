@@ -5,7 +5,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
@@ -14,7 +13,6 @@ import org.springframework.web.client.RestClientResponseException;
 import java.util.Map;
 
 @RestController
-@CrossOrigin(origins = "${app.cors.allowed-origin:http://localhost:5173}")
 public class ForecastController {
     private final RestClient aiClient;
 
@@ -25,11 +23,20 @@ public class ForecastController {
 
     @GetMapping("/api/forecast/demand")
     public ResponseEntity<?> getDemandForecast() {
+        return getDemandForecast("actual");
+    }
+
+    @GetMapping("/api/forecast/demo/demand")
+    public ResponseEntity<?> getDemoDemandForecast() {
+        return getDemandForecast("simulated");
+    }
+
+    private ResponseEntity<?> getDemandForecast(String source) {
         try {
             Map<?, ?> result = aiClient.get()
                 .uri(uriBuilder -> uriBuilder
                     .path("/api/forecast/demand")
-                    .queryParam("source", "actual")
+                    .queryParam("source", source)
                     .build())
                 .retrieve()
                 .body(Map.class);
@@ -39,11 +46,8 @@ public class ForecastController {
             }
             return ResponseEntity.ok(result);
         } catch (RestClientResponseException error) {
-            String body = error.getResponseBodyAsString();
-            if (body.isBlank()) body = "{\"detail\":\"AI forecasting service returned an error\"}";
             return ResponseEntity.status(error.getStatusCode())
-                .contentType(MediaType.APPLICATION_JSON)
-                .body(body);
+                .body(Map.of("detail", "Forecast unavailable for the requested source"));
         } catch (ResourceAccessException error) {
             return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
                 .body(Map.of("detail", "AI forecasting service is unavailable"));

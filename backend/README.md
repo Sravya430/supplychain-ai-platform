@@ -10,17 +10,41 @@ pool. Flyway applies versioned migrations on startup. Configure `DB_URL`,
 `localhost:5432/nitisara_db` and `nitisara_user`. The password has no source
 code default. See the root README for Windows setup and PowerShell commands.
 
+## Authentication and authorization
+
+The API uses Spring Security OAuth2 Client as a BFF. Set `OIDC_ENABLED=true`,
+`OIDC_ISSUER_URI`, `OIDC_CLIENT_ID`, and `OIDC_CLIENT_SECRET` in the backend
+process environment. Local provider and client setup is documented in
+[`dev/keycloak/README.md`](../dev/keycloak/README.md). Local HTTP development
+uses `SESSION_COOKIE_SECURE=false`; production must use HTTPS and
+`SESSION_COOKIE_SECURE=true` (the `prod` profile fails closed otherwise).
+The browser receives an opaque server-side session cookie and an XSRF token;
+it does not receive provider bearer tokens. The frontend must include
+credentials and `X-XSRF-TOKEN` for mutations.
+
+All `/api/**` routes are denied by default. Health liveness and CSRF/config
+bootstrap are public; operational data and forecast routes require a local
+application mapping keyed by OIDC issuer and subject. ADMIN manages mappings
+at `/api/admin/users/**`. No user is created or granted ADMIN automatically.
+An operator can map the first verified identity with
+`src/main/resources/db/bootstrap-admin.sql`. Role changes and disablement are
+rechecked from PostgreSQL on each request.
+
+The complete route-role matrix and decisions are in
+[`../docs/secondary-audit/phase-J-architecture-decisions.md`](../docs/secondary-audit/phase-J-architecture-decisions.md).
+
 Build and run the test suite with:
 
 ```bash
 .\mvnw.cmd test
 ```
 
-Backend tests use an isolated in-memory H2 database in PostgreSQL compatibility
-mode and initialize the test schema from `src/test/resources/schema-test.sql`.
-They do not connect to or modify the configured PostgreSQL database. The
-production Flyway migrations remain PostgreSQL migrations; V2 was separately
-applied and verified against PostgreSQL 16 during this integration work.
+Backend tests use an isolated in-memory H2 database by default. To run the same
+suite against an empty disposable PostgreSQL database, set `TEST_DB_URL`,
+`TEST_DB_USERNAME`, `TEST_DB_PASSWORD`, `TEST_DB_DRIVER=org.postgresql.Driver`,
+`TEST_FLYWAY_ENABLED=true`, and `TEST_SQL_INIT_MODE=never` in the process
+environment, then run `.\mvnw.cmd -B test`. Flyway applies V1 onward. Never
+point this test configuration at the application or production database.
 
 ## Inventory accounting API
 
@@ -64,6 +88,14 @@ stock in one transaction. Duplicate receipt references return a conflict and
 cannot increase stock twice. The existing shipment API remains separate from
 goods receipts.
 
+Cancel a receipt with `DELETE
+/api/inventory/purchase-orders/{orderId}/receipts/{receiptId}` and JSON
+`{"reason":"..."}`. Cancellation retains the receipt row, reverses its stock
+effect, updates purchase-order accounting, and creates a
+`GOODS_RECEIPT_REVERSAL` movement attributed to the authenticated actor. It is
+rejected if removing the units would make stock negative or lower than active
+allocations; a receipt cannot be cancelled twice.
+
 `PUT /api/inventory/{id}/policy` creates or updates a policy for its effective
 date. Optional quantities and lead time (in days) may remain null. It does not
 generate a reorder recommendation.
@@ -93,7 +125,8 @@ stock/policy evaluation available if that forecast is unavailable.
 `source=actual` for LIVE use. Configure the base URL with
 `AI_SERVICE_BASE_URL`; the default is `http://localhost:8001`. This proxy never
 falls back to simulated results. The frontend DEMO path requests
-`source=simulated` directly from FastAPI and requires the local
+`source=simulated` through the authenticated Spring BFF at
+`GET /api/forecast/demo/demand` and requires the local
 `ai-service/artifacts/demand_forecast.joblib` artifact. LIVE remains unavailable
 because ACTUAL rows lack source provenance and the approved training pipeline
 uses simulated data only; an actual-data training and provenance path is still
@@ -102,5 +135,6 @@ needed.
 For a local stack, run FastAPI on port 8001 (the default from
 `APP_PORT` in `ai-service/.env`). Spring Boot uses the same origin by default;
 override it with `AI_SERVICE_BASE_URL` if the service is hosted elsewhere.
-DEMO frontend forecasting calls FastAPI directly; LIVE forecasting passes
-through Spring Boot and requests actual data only.
+The browser uses Spring Boot for both forecast sources. FastAPI binds to
+loopback and does not allow browser-origin CORS; the backend proxy calls it
+server-to-server. LIVE forecasting requests actual data only and fails closed.

@@ -21,9 +21,6 @@ import { getDemoInventoryAssessment, getDemoInventoryAssessments } from './demoA
 const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL || 'http://localhost:8081/api';
 
-const AI_API_BASE_URL =
-  import.meta.env.VITE_AI_API_BASE_URL || 'http://localhost:8001';
-
 // Demo mode is the default for the office laptop.
 // Change VITE_DATA_MODE to LIVE when a backend is available.
 const DATA_MODE = (
@@ -38,16 +35,45 @@ if (!['DEMO', 'LIVE'].includes(DATA_MODE)) {
 
 const isDemoMode = DATA_MODE === 'DEMO';
 
+let csrfToken;
+
+async function loadCsrfToken() {
+  const response = await fetch(`${API_BASE_URL}/auth/csrf`, { credentials: 'include' });
+  if (!response.ok) throw new Error('Unable to establish a secure session request.');
+  const result = await response.json();
+  csrfToken = result.token;
+  return result.token;
+}
+
+export class ApiRequestError extends Error {
+  constructor(message, status) {
+    super(message);
+    this.name = 'ApiRequestError';
+    this.status = status;
+  }
+}
+
 async function apiRequest(endpoint, options = {}) {
+  const method = (options.method || 'GET').toUpperCase();
+  const headers = {
+    'Content-Type': 'application/json',
+    ...options.headers,
+  };
+  if (!['GET', 'HEAD', 'OPTIONS'].includes(method)) {
+    headers['X-XSRF-TOKEN'] = csrfToken || await loadCsrfToken();
+  }
   const response = await fetch(`${API_BASE_URL}${endpoint}`, {
     ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...options.headers,
-    },
+    method,
+    credentials: 'include',
+    headers,
   });
 
   if (!response.ok) {
+    if (response.status === 401) {
+      csrfToken = undefined;
+      window.dispatchEvent(new Event('nitisara:unauthorized'));
+    }
     let message = await response.text();
     try {
       const errorData = JSON.parse(message);
@@ -63,29 +89,10 @@ async function apiRequest(endpoint, options = {}) {
     } catch {
       // Keep plain text error responses readable.
     }
-    throw new Error(message || `Request failed: ${response.status}`);
+    throw new ApiRequestError(message || `Request failed: ${response.status}`, response.status);
   }
 
   if (response.status === 204) return null;
-
-  return response.json();
-}
-
-async function aiApiRequest(endpoint) {
-  const response = await fetch(`${AI_API_BASE_URL}${endpoint}`);
-
-  if (!response.ok) {
-    let message = `AI service request failed (${response.status})`;
-
-    try {
-      const errorData = await response.json();
-      message = errorData.detail || message;
-    } catch {
-      // Keep the default error message.
-    }
-
-    throw new Error(message);
-  }
 
   return response.json();
 }
@@ -146,6 +153,12 @@ export const getInventoryStock = (id) => isDemoMode
   ? Promise.resolve(getDemoStockAccounting(id))
   : apiRequest(`/inventory/${id}/stock`);
 
+export const adjustInventoryStock = (id, adjustment) => apiRequest(`/inventory/${id}/adjustments`, {
+  method: 'POST', body: JSON.stringify(adjustment),
+});
+
+export const getInventoryMovements = (id) => apiRequest(`/inventory/${id}/movements`);
+
 export const getInventoryPolicy = (id) => isDemoMode
   ? Promise.resolve({ inventoryId: Number(id), policyAvailable: Boolean(getDemoPolicy(id)), policy: getDemoPolicy(id) })
   : apiRequest(`/inventory/${id}/policy`);
@@ -203,6 +216,11 @@ export const receiveInventoryGoods = (orderId, lineId, receipt) => isDemoMode
       }),
     });
 
+export const cancelInventoryReceipt = (orderId, receiptId, reason) => apiRequest(
+  `/inventory/purchase-orders/${orderId}/receipts/${receiptId}`,
+  { method: 'DELETE', body: JSON.stringify({ reason }) }
+);
+
 export const reviewInventoryAssessment = (id, assessmentKey, decision, note) => isDemoMode
   ? Promise.resolve(saveDemoAssessmentReview(id, assessmentKey, decision, note))
   : apiRequest(`/inventory/${id}/assessment/review`, {
@@ -241,15 +259,46 @@ export const restoreDemoData = () => {
 
 // System
 export const getSystemHealth = () => apiRequest('/health');
+export const getApplicationUsers = () => apiRequest('/admin/users');
+export const createApplicationUser = (user) => apiRequest('/admin/users', {
+  method: 'POST', body: JSON.stringify(user),
+});
+export const updateApplicationUserRoles = (id, roles) => apiRequest(`/admin/users/${id}/roles`, {
+  method: 'PUT', body: JSON.stringify({ roles }),
+});
+export const setApplicationUserEnabled = (id, enabled) => apiRequest(`/admin/users/${id}/enabled`, {
+  method: 'PUT', body: JSON.stringify({ enabled }),
+});
 export const getDatabaseHealth = () => apiRequest('/health/database');
 export const getSystemStatus = () => apiRequest('/status');
-export const getAiServiceHealth = () => aiApiRequest('/api/health/');
-export const getAiDatabaseHealth = () => aiApiRequest('/api/health/database');
-export const getAiReadiness = () => aiApiRequest('/api/health/readiness');
+export const getAiServiceHealth = () => apiRequest('/ai/health');
+export const getAiDatabaseHealth = () => apiRequest('/ai/database');
+export const getAiReadiness = () => apiRequest('/ai/readiness');
 
 // Live forecasts are coordinated through Spring Boot. DEMO mode keeps the
 // standalone AI service available without requiring the database-backed API.
 export const getDemandForecast = () =>
   isDemoMode
-    ? aiApiRequest('/api/forecast/demand?source=simulated')
+    ? apiRequest('/forecast/demo/demand')
     : apiRequest('/forecast/demand');
+
+export const getAuthConfig = () => apiRequest('/auth/config');
+export const getAuthSession = () => apiRequest('/auth/session');
+export const startLogin = () => {
+  const backendRoot = API_BASE_URL.replace(/\/api\/?$/, '');
+  window.location.assign(`${backendRoot}/oauth2/authorization/keycloak`);
+};
+export const logout = async () => {
+  const token = csrfToken || await loadCsrfToken();
+  const form = document.createElement('form');
+  form.method = 'POST';
+  form.action = `${API_BASE_URL}/auth/logout`;
+  const input = document.createElement('input');
+  input.type = 'hidden';
+  input.name = '_csrf';
+  input.value = token;
+  form.append(input);
+  document.body.append(form);
+  form.submit();
+  csrfToken = undefined;
+};

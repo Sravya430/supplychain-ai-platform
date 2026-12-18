@@ -7,27 +7,28 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.jdbc.support.KeyHolder;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.sql.PreparedStatement;
 import java.sql.Statement;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import org.springframework.web.bind.annotation.CrossOrigin;
 
-@CrossOrigin(origins = "${app.cors.allowed-origin:http://localhost:5173}")
 @RestController
 @RequestMapping("/api/shipments")
 public class ShipmentController {
 
     private final JdbcTemplate jdbcTemplate;
+    private final AppUserService users;
 
     private static final Set<String> VALID_STATUSES = Set.of(
         "PENDING", "IN_TRANSIT", "DELIVERED", "DELAYED"
     );
 
-    public ShipmentController(JdbcTemplate jdbcTemplate) {
+    public ShipmentController(JdbcTemplate jdbcTemplate, AppUserService users) {
         this.jdbcTemplate = jdbcTemplate;
+        this.users = users;
     }
 
     // GET: Retrieve all shipments
@@ -57,6 +58,7 @@ public class ShipmentController {
     // POST: Create a shipment
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
+    @Transactional
     public Map<String, Object> addShipment(
             @RequestBody ShipmentRequest shipment) {
 
@@ -73,11 +75,14 @@ public class ShipmentController {
         long id = insertAndGetId(sql, shipment.trackingNumber().trim(), shipment.sku(), shipment.productName(),
             shipment.quantity(), shipment.origin(), shipment.destination(), shipment.carrier(),
             shipment.status().toUpperCase(), shipment.estimatedDelivery());
+        users.recordOperationalEvent(users.requireCurrentUserId(), "SHIPMENT_CREATED", "SHIPMENT", id,
+            "trackingNumber=" + shipment.trackingNumber().trim());
         return getShipmentById((int) id);
     }
 
     // PUT: Update a shipment
     @PutMapping("/{id}")
+    @Transactional
     public Map<String, Object> updateShipment(
             @PathVariable int id,
             @RequestBody ShipmentRequest shipment) {
@@ -107,12 +112,15 @@ public class ShipmentController {
                 HttpStatus.NOT_FOUND, "Shipment not found"
             );
         }
+        users.recordOperationalEvent(users.requireCurrentUserId(), "SHIPMENT_UPDATED", "SHIPMENT", id,
+            "trackingNumber=" + shipment.trackingNumber().trim());
         return getShipmentById(id);
     }
 
     // DELETE: Delete a shipment
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Transactional
     public void deleteShipment(@PathVariable int id) {
         int rows = jdbcTemplate.update(
             "DELETE FROM shipments WHERE id = ?", id
@@ -123,6 +131,7 @@ public class ShipmentController {
                 HttpStatus.NOT_FOUND, "Shipment not found"
             );
         }
+        users.recordOperationalEvent(users.requireCurrentUserId(), "SHIPMENT_DELETED", "SHIPMENT", id, "");
     }
 
     // Validate incoming shipment details

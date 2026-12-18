@@ -17,14 +17,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-@CrossOrigin(origins = "${app.cors.allowed-origin:http://localhost:5173}")
 @RestController
 @RequestMapping("/api/inventory")
 public class InventoryAccountingController {
     private final JdbcTemplate jdbc;
+    private final AppUserService users;
 
-    public InventoryAccountingController(JdbcTemplate jdbc) {
+    public InventoryAccountingController(JdbcTemplate jdbc, AppUserService users) {
         this.jdbc = jdbc;
+        this.users = users;
     }
 
     @GetMapping("/{id}/stock")
@@ -53,6 +54,47 @@ public class InventoryAccountingController {
         return response;
     }
 
+    @GetMapping("/{id}/movements")
+    public List<Map<String, Object>> getInventoryMovements(@PathVariable long id) {
+        inventoryForUpdateOrRead(id, false);
+        return jdbc.queryForList("""
+            SELECT id, inventory_id, previous_quantity, new_quantity, quantity_delta, movement_type,
+                   reason, actor_user_id, reference_type, reference_id, created_at
+            FROM inventory_movements WHERE inventory_id = ? ORDER BY created_at, id
+            """, id);
+    }
+
+    @PostMapping("/{id}/adjustments")
+    @ResponseStatus(HttpStatus.CREATED)
+    @Transactional
+    public Map<String, Object> adjustStock(
+            @PathVariable long id, @RequestBody StockAdjustmentRequest request) {
+        Map<String, Object> inventory = inventoryForUpdateOrRead(id, true);
+        if (request == null || request.newQuantity() == null || request.newQuantity() < 0
+                || request.reason() == null || request.reason().isBlank() || request.reason().length() > 500) {
+            throw badRequest("A non-negative new quantity and adjustment reason are required");
+        }
+        int previous = ((Number) inventory.get("quantity")).intValue();
+        int next = request.newQuantity();
+        if (previous == next) throw badRequest("Stock adjustment must change on-hand quantity");
+        int allocated = allocatedQuantity(id);
+        if (next < allocated) throw badRequest("On-hand stock cannot be lower than active allocations");
+        long actorId = users.requireCurrentUserId();
+        jdbc.update("""
+            INSERT INTO inventory_movements
+                (inventory_id, previous_quantity, new_quantity, quantity_delta, movement_type,
+                 reason, actor_user_id, reference_type, reference_id)
+            VALUES (?, ?, ?, ?, 'MANUAL_ADJUSTMENT', ?, ?, ?, ?)
+            """, id, previous, next, next - previous, request.reason().trim(), actorId,
+            request.reference() == null || request.reference().isBlank() ? null : "MANUAL",
+            request.reference() == null || request.reference().isBlank() ? null : request.reference().trim());
+        jdbc.update("UPDATE inventory SET quantity = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?", next, id);
+        users.recordOperationalEvent(actorId, "STOCK_ADJUSTED", "INVENTORY", id,
+            "previous=" + previous + ";new=" + next + ";reason=" + request.reason().trim());
+        return Map.of("inventoryId", id, "previousQuantity", previous, "newQuantity", next,
+            "quantityDelta", next - previous, "adjustmentType", "MANUAL_ADJUSTMENT");
+    }
+
     @PostMapping("/{id}/allocations")
     @ResponseStatus(HttpStatus.CREATED)
     @Transactional
@@ -79,6 +121,8 @@ public class InventoryAccountingController {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                 "Allocation reference has already been used");
         }
+        users.recordOperationalEvent(users.requireCurrentUserId(), "ALLOCATION_CREATED", "INVENTORY", id,
+            "reference=" + request.allocationReference().trim() + ";quantity=" + request.quantity());
         return Map.of("inventoryId", id, "allocationReference", request.allocationReference().trim(),
             "allocated", allocated + request.quantity(), "availableStock", onHand - allocated - request.quantity());
     }
@@ -102,6 +146,8 @@ public class InventoryAccountingController {
             WHERE inventory_id = ? AND allocation_reference = ? AND status = 'ACTIVE'
             """, id, reference);
         if (changed == 0) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Active allocation not found");
+        users.recordOperationalEvent(users.requireCurrentUserId(), "ALLOCATION_RELEASED", "INVENTORY", id,
+            "reference=" + reference);
         return Map.of("inventoryId", id, "allocationReference", reference, "status", "RELEASED");
     }
 
@@ -148,6 +194,8 @@ public class InventoryAccountingController {
                 VALUES (?, ?, ?)
                 """, orderId, line.inventoryId(), line.orderedQuantity());
         }
+        users.recordOperationalEvent(users.requireCurrentUserId(), "PURCHASE_ORDER_CREATED", "PURCHASE_ORDER",
+            orderId, "orderNumber=" + request.orderNumber().trim());
         return Map.of("id", orderId, "orderNumber", request.orderNumber().trim(), "status", "ORDERED",
             "supplierId", request.supplierId(), "warehouseId", request.warehouseId(), "lines", request.lines());
     }
@@ -173,7 +221,7 @@ public class InventoryAccountingController {
                    po.supplier_id, s.supplier_name, po.warehouse_id, w.name AS warehouse,
                    pol.id AS line_id, pol.ordered_quantity, pol.received_quantity,
                    gr.id AS receipt_id, gr.receipt_reference, gr.quantity AS receipt_quantity,
-                   gr.actual_receipt_date
+                   gr.actual_receipt_date, gr.cancelled_at, gr.cancellation_reason
             FROM purchase_order_lines pol
             JOIN purchase_orders po ON po.id = pol.purchase_order_id
             JOIN suppliers s ON s.id = po.supplier_id
@@ -236,11 +284,102 @@ public class InventoryAccountingController {
         String status = incomplete != null && incomplete == 0 ? "RECEIVED" : "PARTIALLY_RECEIVED";
         jdbc.update("UPDATE purchase_orders SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?", status, id);
         int newOnHand = ((Number) inventory.get("quantity")).intValue() + request.quantity();
+        int previousOnHand = ((Number) inventory.get("quantity")).intValue();
+        long actorId = users.requireCurrentUserId();
+        jdbc.update("""
+            INSERT INTO inventory_movements
+                (inventory_id, previous_quantity, new_quantity, quantity_delta, movement_type,
+                 reason, actor_user_id, reference_type, reference_id)
+            VALUES (?, ?, ?, ?, 'GOODS_RECEIPT', ?, ?, 'GOODS_RECEIPT', ?)
+            """, inventoryId, previousOnHand, newOnHand, request.quantity(),
+            "Goods receipt " + request.receiptReference().trim(), actorId, request.receiptReference().trim());
+        users.recordOperationalEvent(actorId, "GOODS_RECEIVED", "PURCHASE_ORDER", id,
+            "receiptReference=" + request.receiptReference().trim() + ";quantity=" + request.quantity());
         return Map.of("purchaseOrderId", id, "purchaseOrderLineId", request.purchaseOrderLineId(),
             "receiptReference", request.receiptReference().trim(), "receivedThisTime", request.quantity(),
             "lineReceivedTotal", previouslyReceived + request.quantity(), "lineRemaining", remaining - request.quantity(),
             "inventoryId", inventoryId, "onHand", newOnHand, "purchaseOrderStatus", status);
     }
+
+    @DeleteMapping("/purchase-orders/{orderId}/receipts/{receiptId}")
+    @Transactional
+    public Map<String, Object> cancelReceipt(@PathVariable long orderId, @PathVariable long receiptId,
+            @RequestBody ReceiptCancellationRequest request) {
+        String reason = request == null || request.reason() == null ? "" : request.reason().trim();
+        if (reason.isBlank() || reason.length() > 500)
+            throw badRequest("A receipt cancellation reason of 1 to 500 characters is required");
+        List<Map<String, Object>> receipts = jdbc.queryForList("""
+            SELECT gr.id, gr.purchase_order_line_id, gr.quantity, gr.receipt_reference,
+                   gr.cancelled_at, pol.inventory_id, po.status AS order_status
+            FROM goods_receipts gr
+            JOIN purchase_order_lines pol ON pol.id = gr.purchase_order_line_id
+            JOIN purchase_orders po ON po.id = pol.purchase_order_id
+            WHERE po.id = ? AND gr.id = ? FOR UPDATE
+            """, orderId, receiptId);
+        if (receipts.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Receipt not found");
+        Map<String, Object> receipt = receipts.get(0);
+        if (receipt.get("cancelled_at") != null)
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Receipt has already been cancelled");
+
+        long inventoryId = ((Number) receipt.get("inventory_id")).longValue();
+        int quantity = ((Number) receipt.get("quantity")).intValue();
+        Map<String, Object> inventory = inventoryForUpdateOrRead(inventoryId, true);
+        int previousOnHand = ((Number) inventory.get("quantity")).intValue();
+        int newOnHand = previousOnHand - quantity;
+        Integer allocated = jdbc.queryForObject("""
+            SELECT COALESCE(SUM(quantity), 0) FROM inventory_allocations
+            WHERE inventory_id = ? AND status = 'ACTIVE'
+            """, Integer.class, inventoryId);
+        if (newOnHand < 0 || (allocated != null && newOnHand < allocated))
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                "Receipt cannot be cancelled because its stock is already allocated or consumed");
+
+        long actorId = users.requireCurrentUserId();
+        jdbc.update("""
+            UPDATE goods_receipts SET cancelled_at = CURRENT_TIMESTAMP, cancelled_by = ?, cancellation_reason = ?
+            WHERE id = ? AND cancelled_at IS NULL
+            """, actorId, reason, receiptId);
+        jdbc.update("""
+            UPDATE purchase_order_lines SET received_quantity = received_quantity - ? WHERE id = ?
+            """, quantity, receipt.get("purchase_order_line_id"));
+        jdbc.update("UPDATE inventory SET quantity = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+            newOnHand, inventoryId);
+
+        String status;
+        if ("CANCELLED".equals(receipt.get("order_status"))) status = "CANCELLED";
+        else {
+            Integer incomplete = jdbc.queryForObject("""
+                SELECT COUNT(*) FROM purchase_order_lines
+                WHERE purchase_order_id = ? AND received_quantity < ordered_quantity
+                """, Integer.class, orderId);
+            status = incomplete != null && incomplete == 0 ? "RECEIVED"
+                : hasAnyReceipts(orderId) ? "PARTIALLY_RECEIVED" : "ORDERED";
+        }
+        jdbc.update("UPDATE purchase_orders SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?", status, orderId);
+        String reference = String.valueOf(receipt.get("receipt_reference"));
+        jdbc.update("""
+            INSERT INTO inventory_movements
+                (inventory_id, previous_quantity, new_quantity, quantity_delta, movement_type,
+                 reason, actor_user_id, reference_type, reference_id)
+            VALUES (?, ?, ?, ?, 'GOODS_RECEIPT_REVERSAL', ?, ?, 'GOODS_RECEIPT', ?)
+            """, inventoryId, previousOnHand, newOnHand, -quantity,
+            "Cancelled goods receipt " + reference + ": " + reason, actorId, reference);
+        users.recordOperationalEvent(actorId, "GOODS_RECEIPT_CANCELLED", "GOODS_RECEIPT", receiptId,
+            "receiptReference=" + reference + ";quantity=" + quantity + ";reason=" + reason);
+        return Map.of("purchaseOrderId", orderId, "receiptId", receiptId, "receiptReference", reference,
+            "cancelledQuantity", quantity, "onHand", newOnHand, "purchaseOrderStatus", status);
+    }
+
+    private boolean hasAnyReceipts(long orderId) {
+        Integer count = jdbc.queryForObject("""
+            SELECT COUNT(*) FROM goods_receipts gr
+            JOIN purchase_order_lines pol ON pol.id = gr.purchase_order_line_id
+            WHERE pol.purchase_order_id = ? AND gr.cancelled_at IS NULL
+            """, Integer.class, orderId);
+        return count != null && count > 0;
+    }
+
+    public record ReceiptCancellationRequest(String reason) {}
 
     @GetMapping("/{id}/policy")
     public Map<String, Object> getPolicy(@PathVariable long id) {
@@ -282,6 +421,8 @@ public class InventoryAccountingController {
                 """, request.safetyStock(), request.targetStock(), request.minimumOrderQuantity(), request.packSize(),
                 request.maximumStockLevel(), request.supplierLeadTimeDays(), request.status().toUpperCase(), existing.get(0).get("id"));
         }
+        users.recordOperationalEvent(users.requireCurrentUserId(), "REPLENISHMENT_POLICY_SAVED", "INVENTORY", id,
+            "effectiveDate=" + request.effectiveDate());
         return getPolicy(id);
     }
 

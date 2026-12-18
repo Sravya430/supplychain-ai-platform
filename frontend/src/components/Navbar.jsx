@@ -1,6 +1,6 @@
-import {Bell, Search, ChevronDown} from 'lucide-react';
+import {Bell, Search} from 'lucide-react';
 
-export default function Navbar({ activePage = 'Overview' }){
+export default function Navbar({ activePage = 'Overview', user, onLogout }){
     return(
         <header className="navbar">
             <div>
@@ -19,14 +19,13 @@ export default function Navbar({ activePage = 'Overview' }){
                 </button>
 
                 <div className="profile">
-                    <div className="avatar">SV</div>
+                    <div className="avatar">{(user?.displayName || user?.email || 'U').slice(0, 2).toUpperCase()}</div>
 
                     <div className="profile-info">
-                        <strong>Administrator</strong>
-                        <span>Supply Chain Manager </span>
+                        <strong>{user?.displayName || user?.email || 'Nitisara user'}</strong>
+                        <span>{user?.roles?.join(' · ') || 'No assigned role'}</span>
                     </div>
-
-                    <ChevronDown size={16}/>
+                    <button className="logout-button" onClick={onLogout} aria-label="Sign out">Sign out</button>
                 </div>
             </div>
         </header>

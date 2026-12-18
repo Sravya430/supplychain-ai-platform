@@ -192,9 +192,12 @@ current schema's `ACTUAL` label has no source provenance, and the current
 training pipeline is simulated-only. Missing, invalid, discontinuous, or
 insufficient history returns HTTP 503 with a reason.
 
-The frontend DEMO mode calls the simulated endpoint directly. LIVE mode calls
-Spring Boot, which explicitly requests `source=actual`; a failed actual
-forecast is surfaced to the user and is never replaced with a demo forecast.
+The browser calls both modes through the authenticated Spring Boot BFF. DEMO
+requests `source=simulated` at `/api/forecast/demo/demand`; LIVE calls the
+actual-only `/api/forecast/demand` path. FastAPI binds to loopback and disables
+browser-origin CORS, so the browser does not call port 8001 directly. A failed
+actual forecast is surfaced to the user and is never replaced with a demo
+forecast.
 Seven daily predictions remain the only supported horizon. Simulated results
 are for software demonstration and do not establish business accuracy.
 

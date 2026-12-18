@@ -10,6 +10,8 @@ import {
   getSystemHealth,
   restoreDemoData,
 } from '../services/api';
+import { useAuth } from '../services/authContext';
+import AdminUsers from '../components/AdminUsers';
 
 function describeConnection(result) {
   if (result.status === 'rejected') {
@@ -24,6 +26,8 @@ function describeConnection(result) {
 }
 
 export default function Settings() {
+  const { hasRole } = useAuth();
+  const canResetDemo = hasRole('ADMIN', 'INVENTORY_MANAGER');
   const dataMode = getDataMode();
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
@@ -171,7 +175,7 @@ export default function Settings() {
           : readinessError ? `Unavailable: ${readinessError}` : 'Checking…'}</p>
         {dataMode.mode === 'LIVE' && <p><strong>AI database:</strong> {serviceStatus.aiDatabase}</p>}
 
-        {dataMode.mode === 'DEMO' ? (
+        {dataMode.mode === 'DEMO' && canResetDemo ? (
           <button
             className="primary-button"
             onClick={handleResetDemoData}
@@ -179,11 +183,11 @@ export default function Settings() {
             <RotateCcw size={16} />
             Reset demo data
           </button>
-        ) : (
+        ) : dataMode.mode === 'LIVE' ? (
           <p>
             Demo data reset is unavailable while live backend mode is active.
           </p>
-        )}
+        ) : null}
 
         {error && (
           <div className="resource-error" role="alert">
@@ -195,6 +199,7 @@ export default function Settings() {
           <p className="demo-disclaimer" role="status">{message}</p>
         )}
       </section>
+      {hasRole('ADMIN') && <AdminUsers />}
     </div>
   );
 }

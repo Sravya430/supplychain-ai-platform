@@ -7,6 +7,8 @@ import {
 import {
   addInventory,
   allocateInventory,
+  adjustInventoryStock,
+  cancelInventoryReceipt,
   createInventoryPurchaseOrder,
   deleteInventory,
   getDemandForecast,
@@ -15,6 +17,7 @@ import {
   getInventoryAssessment,
   getInventoryAssessments,
   getInventoryPurchaseOrders,
+  getInventoryMovements,
   getSuppliers,
   isDemoDataMode,
   receiveInventoryGoods,
@@ -24,6 +27,7 @@ import {
   updateInventory,
 } from '../services/api';
 import { matchForecastToInventory } from '../services/forecastMatching';
+import { useAuth } from '../services/authContext';
 
 const EMPTY_ITEM = {
   sku: '', productName: '', category: '', quantity: '', unitPrice: '', warehouse: '',
@@ -81,6 +85,8 @@ function normalizePurchaseOrders(records) {
         receipt_reference: record.receipt_reference,
         quantity: record.receipt_quantity,
         actual_receipt_date: record.actual_receipt_date,
+        cancelled_at: record.cancelled_at,
+        cancellation_reason: record.cancellation_reason,
       });
     }
     if (record.lines) {
@@ -93,6 +99,10 @@ function normalizePurchaseOrders(records) {
 }
 
 export default function Inventory() {
+  const { hasRole } = useAuth();
+  const canManageInventory = hasRole('ADMIN', 'INVENTORY_MANAGER');
+  const canOperate = hasRole('ADMIN', 'OPERATIONS_MANAGER');
+  const canReview = hasRole('ADMIN', 'OPERATIONS_MANAGER');
   const [records, setRecords] = useState([]);
   const [assessments, setAssessments] = useState([]);
   const [selectedId, setSelectedId] = useState(null);
@@ -116,6 +126,8 @@ export default function Inventory() {
   const [purchaseForm, setPurchaseForm] = useState({ orderNumber: '', supplierId: '', orderedQuantity: '' });
   const [receiptForms, setReceiptForms] = useState({});
   const [reviewNote, setReviewNote] = useState('');
+  const [adjustmentForm, setAdjustmentForm] = useState({ newQuantity: '', reason: '', reference: '' });
+  const [movements, setMovements] = useState([]);
 
   const loadRecords = useCallback(async (preferredId) => {
     try {
@@ -145,12 +157,13 @@ export default function Inventory() {
   const loadDetails = useCallback(async (id) => {
     if (id == null) return;
     setDetailsLoading(true);
-    const [assessmentResult, allocationResult, orderResult, supplierResult, forecastResult] = await Promise.allSettled([
+    const [assessmentResult, allocationResult, orderResult, supplierResult, forecastResult, movementResult] = await Promise.allSettled([
       getInventoryAssessment(id),
       getInventoryAllocations(id),
       getInventoryPurchaseOrders(id),
       getSuppliers(),
       getDemandForecast(),
+      isDemoDataMode() ? Promise.resolve([]) : getInventoryMovements(id),
     ]);
     if (assessmentResult.status === 'fulfilled') {
       setAssessment(assessmentResult.value);
@@ -172,6 +185,7 @@ export default function Inventory() {
     setAllocations(allocationResult.status === 'fulfilled' ? allocationResult.value : []);
     setOrders(orderResult.status === 'fulfilled' ? normalizePurchaseOrders(orderResult.value) : []);
     setSuppliers(supplierResult.status === 'fulfilled' ? supplierResult.value : []);
+    setMovements(movementResult.status === 'fulfilled' ? movementResult.value : []);
     if (forecastResult.status === 'fulfilled') {
       setForecastProducts(forecastResult.value?.data?.results || []);
       setForecastError('');
@@ -342,6 +356,38 @@ export default function Inventory() {
     }
   }
 
+  async function submitAdjustment(event) {
+    event.preventDefault();
+    try {
+      await adjustInventoryStock(selectedId, {
+        newQuantity: Number(adjustmentForm.newQuantity),
+        reason: adjustmentForm.reason,
+        reference: adjustmentForm.reference || null,
+      });
+      setAdjustmentForm({ newQuantity: '', reason: '', reference: '' });
+      setNotice('Stock adjustment recorded with the signed-in actor.');
+      await refresh();
+    } catch (adjustmentError) {
+      setError(adjustmentError.message || 'Unable to adjust stock.');
+    }
+  }
+
+  async function cancelReceipt(order, receipt) {
+    if (isDemoDataMode()) {
+      setError('Receipt cancellation is available in LIVE mode only.');
+      return;
+    }
+    const reason = window.prompt(`Reason for cancelling ${receipt.receipt_reference}:`);
+    if (!reason?.trim()) return;
+    try {
+      await cancelInventoryReceipt(order.id, receipt.id, reason.trim());
+      setNotice(`Receipt ${receipt.receipt_reference} cancelled and stock reversed.`);
+      await refresh();
+    } catch (cancelError) {
+      setError(cancelError.message || 'Unable to cancel receipt.');
+    }
+  }
+
   async function decideReview(decision) {
     try {
       await reviewInventoryAssessment(selectedId, assessment.assessmentKey, decision, reviewNote);
@@ -368,7 +414,7 @@ export default function Inventory() {
           <button className="secondary-button" onClick={refresh} disabled={loading || detailsLoading}>
             <RefreshCw size={16} /> Refresh
           </button>
-          <button className="primary-button" onClick={openNewItem}><Plus size={16} /> Add inventory</button>
+          {canManageInventory && <button className="primary-button" onClick={openNewItem}><Plus size={16} /> Add inventory</button>}
         </div>
       </div>
 
@@ -418,10 +464,10 @@ export default function Inventory() {
             <section className="panel inventory-detail-panel">
               <div className="panel-heading">
                 <div><div className="resource-eyebrow">PRODUCT · WAREHOUSE DETAIL</div><h3>{selectedItem.product_name}</h3><p>{selectedItem.sku} · {selectedItem.warehouse || 'Warehouse unavailable'}</p></div>
-                <div className="inventory-heading-actions">
+                {canManageInventory && <div className="inventory-heading-actions">
                   <button className="secondary-button" onClick={() => openEditItem(selectedItem)}>Edit</button>
                   <button className="danger-button" onClick={() => removeItem(selectedItem)} aria-label="Delete inventory"><Trash2 size={15} /></button>
-                </div>
+                </div>}
               </div>
               {detailsLoading ? <div className="inventory-empty">Refreshing details…</div> : assessment && <>
                 <div className="inventory-status-row">
@@ -437,6 +483,19 @@ export default function Inventory() {
                     ['Suggested quantity', assessment.stock.suggestedReorderQuantity],
                   ].map(([label, value]) => <div key={label}><span>{label}</span><strong>{shown(value)}</strong></div>)}
                 </div>
+                {canManageInventory && !isDemoDataMode() && <form className="inventory-inline-form" onSubmit={submitAdjustment}>
+                  <h4>Reasoned stock adjustment</h4>
+                  <input required type="number" min="0" step="1" aria-label="New on-hand quantity" placeholder="New on-hand quantity" value={adjustmentForm.newQuantity} onChange={(event) => setAdjustmentForm((current) => ({ ...current, newQuantity: event.target.value }))} />
+                  <input required maxLength="500" aria-label="Adjustment reason" placeholder="Reason" value={adjustmentForm.reason} onChange={(event) => setAdjustmentForm((current) => ({ ...current, reason: event.target.value }))} />
+                  <input maxLength="150" aria-label="Adjustment reference" placeholder="Optional reference" value={adjustmentForm.reference} onChange={(event) => setAdjustmentForm((current) => ({ ...current, reference: event.target.value }))} />
+                  <button className="secondary-button" type="submit">Record adjustment</button>
+                </form>}
+                {!isDemoDataMode() && <details className="inventory-calculation">
+                  <summary>Stock movement history</summary>
+                  {movements.length ? <ul className="inventory-compact-list">{movements.map((movement) => <li key={movement.id}>
+                    <span>{movement.movement_type}: {movement.previous_quantity} → {movement.new_quantity} ({movement.quantity_delta > 0 ? '+' : ''}{movement.quantity_delta}) · {movement.reason}</span>
+                  </li>)}</ul> : <p className="inventory-muted">No movement history is available.</p>}
+                </details>}
                 <div className="inventory-source-line">
                   <strong>Forecast matching:</strong>{' '}
                   {forecastError ? `UNAVAILABLE · ${forecastError}`
@@ -452,7 +511,7 @@ export default function Inventory() {
                   <p>Reorder point = actual forecast demand during lead time + safety stock. The result stays unavailable if actual forecast inputs are missing.</p>
                   <p>Suggested quantity = target stock − inventory position, then apply configured MOQ, pack size and maximum stock.</p>
                 </details>
-                {assessment.review?.available && <div className="inventory-review-box">
+                {canReview && assessment.review?.available && <div className="inventory-review-box">
                   <h4>Human review · {assessment.review.decision}</h4>
                   <p>Reviewing this suggestion does not create a purchase order.</p>
                   <input aria-label="Review note" placeholder="Optional review note" value={reviewNote} onChange={(event) => setReviewNote(event.target.value)} />
@@ -468,7 +527,7 @@ export default function Inventory() {
             <section className="inventory-detail-grid">
               <div className="panel inventory-subpanel">
                 <div className="panel-heading"><div><h3>Replenishment policy</h3><p>Only configured values are used.</p></div><Save size={18} /></div>
-                {policyForm && <form onSubmit={savePolicy} className="inventory-policy-form">
+                {canManageInventory && policyForm && <form onSubmit={savePolicy} className="inventory-policy-form">
                   <div className="inventory-form-grid">{POLICY_FIELDS.map(([key, label]) => <label key={key}><span>{label}</span><input type="number" min="0" step="1" value={policyForm[key]} onChange={(event) => setPolicyForm((current) => ({ ...current, [key]: event.target.value }))} /></label>)}</div>
                   <label className="inventory-date-field"><span>Effective date</span><input type="date" value={policyForm.effective_date} onChange={(event) => setPolicyForm((current) => ({ ...current, effective_date: event.target.value }))} /></label>
                   <button className="primary-button" type="submit" disabled={saving}><Save size={15} /> Save policy</button>
@@ -478,21 +537,21 @@ export default function Inventory() {
 
               <div className="panel inventory-subpanel">
                 <div className="panel-heading"><div><h3>Stock allocations</h3><p>Available stock decreases when a reservation is active.</p></div><Package size={18} /></div>
-                <form className="inventory-inline-form" onSubmit={submitAllocation}>
+                {canOperate && <form className="inventory-inline-form" onSubmit={submitAllocation}>
                   <input required placeholder="Allocation reference" value={allocationForm.allocationReference} onChange={(event) => setAllocationForm((current) => ({ ...current, allocationReference: event.target.value }))} />
                   <input required type="number" min="1" step="1" placeholder="Units" value={allocationForm.quantity} onChange={(event) => setAllocationForm((current) => ({ ...current, quantity: event.target.value }))} />
                   <button className="secondary-button" type="submit">Allocate</button>
-                </form>
+                </form>}
                 <ul className="inventory-compact-list">{allocations.filter((item) => item.status === 'ACTIVE').map((item) => <li key={item.id}>
                   <span>{item.allocation_reference} · {shown(item.quantity)} units</span>
-                  <button className="text-button" onClick={() => releaseAllocation(item.allocation_reference)}><RotateCcw size={14} /> Release</button>
+                  {canOperate && <button className="text-button" onClick={() => releaseAllocation(item.allocation_reference)}><RotateCcw size={14} /> Release</button>}
                 </li>)}</ul>
                 {allocations.filter((item) => item.status === 'ACTIVE').length === 0 && <p className="inventory-muted">No active allocations.</p>}
               </div>
 
               <div className="panel inventory-subpanel inventory-procurement-panel">
                 <div className="panel-heading"><div><h3>Purchase orders and receipts</h3><p>Only confirmed receipts add to physical stock.</p></div><Truck size={18} /></div>
-                <form className="inventory-order-form" onSubmit={submitPurchaseOrder}>
+                {canOperate && <form className="inventory-order-form" onSubmit={submitPurchaseOrder}>
                   <input required placeholder="Order number" value={purchaseForm.orderNumber} onChange={(event) => setPurchaseForm((current) => ({ ...current, orderNumber: event.target.value }))} />
                   <select required value={purchaseForm.supplierId} onChange={(event) => setPurchaseForm((current) => ({ ...current, supplierId: event.target.value }))}>
                     <option value="">Select active supplier</option>
@@ -500,7 +559,7 @@ export default function Inventory() {
                   </select>
                   <input required type="number" min="1" step="1" placeholder="Order quantity" value={purchaseForm.orderedQuantity} onChange={(event) => setPurchaseForm((current) => ({ ...current, orderedQuantity: event.target.value }))} />
                   <button className="secondary-button" type="submit">Create order</button>
-                </form>
+                </form>}
                 {orders.length === 0 ? <p className="inventory-muted">No purchase-order history for this warehouse item.</p> : orders.map((order) => <article className="inventory-order-card" key={order.id}>
                   <div className="inventory-order-header"><strong>{order.order_number}</strong><span className={`assessment-status ${order.status.toLowerCase().replaceAll('_', '-')}`}>{statusLabel(order.status)}</span></div>
                   <p>{order.supplier_name} · {order.warehouse || selectedItem.warehouse} · Expected {order.expected_delivery || 'date not set'}</p>
@@ -509,8 +568,11 @@ export default function Inventory() {
                     const key = `${order.id}-${line.id}`;
                     return <div className="inventory-order-line" key={line.id}>
                       <span>Ordered {shown(line.ordered_quantity)} · received {shown(line.received_quantity)} · remaining {shown(remaining)}</span>
-                      {line.receipts.map((receipt) => <small key={receipt.id}>{receipt.receipt_reference}: {shown(receipt.quantity)} units on {receipt.actual_receipt_date}</small>)}
-                      {remaining > 0 && <form className="inventory-inline-form" onSubmit={(event) => submitReceipt(event, order, line)}>
+                      {line.receipts.map((receipt) => <small key={receipt.id}>
+                        {receipt.receipt_reference}: {shown(receipt.quantity)} units on {receipt.actual_receipt_date}
+                        {receipt.cancelled_at ? ' · CANCELLED' : canOperate && !isDemoDataMode() && <button className="text-button" onClick={() => cancelReceipt(order, receipt)}>Cancel receipt</button>}
+                      </small>)}
+                      {canOperate && remaining > 0 && <form className="inventory-inline-form" onSubmit={(event) => submitReceipt(event, order, line)}>
                         <input required placeholder="Receipt reference" value={receiptForms[key]?.reference || ''} onChange={(event) => setReceiptForms((current) => ({ ...current, [key]: { ...current[key], reference: event.target.value } }))} />
                         <input required type="number" min="1" max={remaining} step="1" placeholder="Received units" value={receiptForms[key]?.quantity || ''} onChange={(event) => setReceiptForms((current) => ({ ...current, [key]: { ...current[key], quantity: event.target.value } }))} />
                         <button className="secondary-button" type="submit">Record receipt</button>
@@ -530,7 +592,7 @@ export default function Inventory() {
           {[
             ['sku', 'SKU', 'text'], ['productName', 'Product name', 'text'], ['category', 'Category', 'text'],
             ['quantity', 'On-hand quantity', 'number'], ['unitPrice', 'Unit price', 'number'], ['warehouse', 'Warehouse', 'text'],
-          ].map(([name, label, type]) => <label className="resource-form-field" key={name}><span>{label} *</span><input required name={name} type={type} min={type === 'number' ? 0 : undefined} step={name === 'unitPrice' ? '0.01' : type === 'number' ? 1 : undefined} value={itemForm[name]} onChange={(event) => setItemForm((current) => ({ ...current, [name]: event.target.value }))} /></label>)}
+          ].filter(([name]) => canManageInventory && (editingId == null || name !== 'quantity')).map(([name, label, type]) => <label className="resource-form-field" key={name}><span>{label} *</span><input required name={name} type={type} min={type === 'number' ? 0 : undefined} step={name === 'unitPrice' ? '0.01' : type === 'number' ? 1 : undefined} value={itemForm[name]} onChange={(event) => setItemForm((current) => ({ ...current, [name]: event.target.value }))} /></label>)}
         </div><div className="resource-modal-footer"><button type="button" className="secondary-button" onClick={() => setShowItemForm(false)}>Cancel</button><button type="submit" className="primary-button" disabled={saving}>{saving ? 'Saving…' : 'Save inventory'}</button></div></form>
       </div></div>}
     </div>

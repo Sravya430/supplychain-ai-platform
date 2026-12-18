@@ -154,8 +154,15 @@ transaction. Policy values are optional and are never defaulted from sample
 data. Shipment status is not a receipt event. These endpoints do not calculate
 reorder recommendations.
 
-Use the PostgreSQL instance configured in the setup section above. Then run
-the backend, AI service and frontend in separate terminals:
+Use the PostgreSQL instance configured in the setup section above. Authentication
+is required in both DEMO and LIVE. First configure the isolated local Keycloak
+realm and client by following [`dev/keycloak/README.md`](dev/keycloak/README.md),
+create an IdP user, and bootstrap only the verified first Nitisara administrator
+with the operator procedure in [`backend/README.md`](backend/README.md). Set
+`OIDC_ENABLED=true`, `OIDC_ISSUER_URI`, `OIDC_CLIENT_ID`, and
+`OIDC_CLIENT_SECRET` in the backend process environment. Keep the client secret
+out of frontend settings and Git. Then run the backend, AI service and frontend
+in separate terminals:
 
 ```powershell
 cd backend
@@ -177,23 +184,37 @@ Set `VITE_DATA_MODE=LIVE` and `VITE_API_BASE_URL` in `frontend/.env.local` as
 needed. The AI base URL is consistently `http://localhost:8001` by default;
 set `VITE_AI_API_BASE_URL` only if the AI service is intentionally hosted
 elsewhere, and set `AI_SERVICE_BASE_URL` to the same origin for Spring Boot.
-Spring Boot uses `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` and
-`CORS_ALLOWED_ORIGIN`. FastAPI reads `APP_PORT`, `DATABASE_URL`,
-`FRONTEND_ORIGIN` and `BACKEND_ORIGIN` from `ai-service/.env`. Never commit
-local environment files.
+Spring Boot uses `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`,
+`CORS_ALLOWED_ORIGINS`, and the `OIDC_*` settings. FastAPI reads `APP_PORT` and
+its database settings from `ai-service/.env`. The browser calls FastAPI only
+through the authenticated Spring BFF; direct browser CORS access to port 8001
+is disabled. Never commit local environment files.
 
 ### Repeatable DEMO startup
 
-The core DEMO UI requires Node.js/npm only. It does not require Spring Boot or
-PostgreSQL for inventory, shipments, suppliers, accounting, policies, or review
-examples. The AI service is optional; use Python with the dependencies in
+DEMO business records remain simulated and browser-local, but opening the
+application now requires the authenticated Spring BFF, PostgreSQL user mapping,
+and local Keycloak provider. The AI service is optional; use Python with the dependencies in
 `ai-service/requirements.txt` only when demonstrating AI health/readiness or
 the forecast-unavailable state. Without a loadable artifact, forecasts remain
 unavailable. The ignored root `.env` and `ai-service/.env` are optional for
 DEMO. Copy `frontend/.env.example` to `.env.local` only when overriding its
 defaults.
 
-Terminal 1 (optional AI health/readiness and forecast error demonstration):
+Terminal 1 (local Keycloak identity provider):
+
+```powershell
+docker compose --env-file dev/keycloak/.env -f dev/keycloak/compose.yml up -d
+```
+
+Terminal 2 (Spring Boot API with OIDC environment configured):
+
+```powershell
+cd backend
+.\mvnw.cmd spring-boot:run
+```
+
+Terminal 3 (optional AI health/readiness and forecast demonstration):
 
 ```powershell
 cd ai-service
@@ -202,7 +223,7 @@ if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 python -m app.main
 ```
 
-Terminal 2 (DEMO UI):
+Terminal 4 (DEMO UI):
 
 ```powershell
 cd frontend
@@ -252,5 +273,8 @@ the serving forecast endpoint returns 503 when
 the current forecast implementation generates simulated history locally and
 does not derive predictions from those PostgreSQL history rows. The AI
 Assistant page, notifications, global search and system-status recording are
-not implemented. No authentication or authorization is present. Check health
-and forecast endpoints before a demonstration.
+not implemented. LIVE demand forecasting remains unavailable: no valid,
+source-verified ACTUAL demand history is available, and the approved model was
+trained only on simulated data. The restored DEMO artifact does not make LIVE
+available. Keep the app-authentication environment and IdP client-secret
+provisioning local; the repository has no committed default credentials.

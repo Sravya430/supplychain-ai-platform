@@ -23,7 +23,8 @@ const navigation = [
   { label: 'AI Assistant', icon: Bot },
 ];
 
-export default function Sidebar({ activePage, onNavigate }) {
+export default function Sidebar({ activePage, onNavigate, roles = [] }) {
+  const canAdmin = roles.includes('ADMIN');
   return (
     <aside className="sidebar">
       <div className="brand">
@@ -40,7 +41,7 @@ export default function Sidebar({ activePage, onNavigate }) {
       <div className="nav-section">
         <p className="nav-heading">WORKSPACE</p>
 
-        {navigation.map(({ label, icon: Icon }) => (
+        {navigation.filter(({ label }) => label !== 'AI Assistant').map(({ label, icon: Icon }) => (
           <button
             className={`nav-item ${
               activePage === label ? 'active' : ''
@@ -68,7 +69,7 @@ export default function Sidebar({ activePage, onNavigate }) {
           </div>
         </div>
 
-        <button
+        {canAdmin && <button
           className={`nav-item ${
             activePage === 'Settings' ? 'active' : ''
           }`}
@@ -76,7 +77,7 @@ export default function Sidebar({ activePage, onNavigate }) {
         >
           <Settings size={19} />
           <span>Settings</span>
-        </button>
+        </button>}
       </div>
     </aside>
   );

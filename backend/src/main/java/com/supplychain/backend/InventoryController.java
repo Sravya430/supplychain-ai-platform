@@ -13,17 +13,17 @@ import java.sql.PreparedStatement;
 import java.sql.Statement;
 import java.util.List;
 import java.util.Map;
-import org.springframework.web.bind.annotation.CrossOrigin;
 
-@CrossOrigin(origins = "${app.cors.allowed-origin:http://localhost:5173}")
 @RestController
 @RequestMapping("/api/inventory")
 public class InventoryController {
 
     private final JdbcTemplate jdbcTemplate;
+    private final AppUserService users;
 
-    public InventoryController(JdbcTemplate jdbcTemplate) {
+    public InventoryController(JdbcTemplate jdbcTemplate, AppUserService users) {
         this.jdbcTemplate = jdbcTemplate;
+        this.users = users;
     }
 
     // READ: Get all inventory
@@ -69,6 +69,14 @@ public class InventoryController {
             VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             """, item.sku(), item.productName().trim(), item.category(), item.quantity(),
             item.unitPrice(), item.warehouse().trim(), warehouseId, productId);
+        long actorId = users.requireCurrentUserId();
+        jdbcTemplate.update("""
+            INSERT INTO inventory_movements
+                (inventory_id, previous_quantity, new_quantity, quantity_delta, movement_type, reason, actor_user_id)
+            VALUES (?, 0, ?, ?, 'OPENING', 'Initial on-hand quantity at inventory creation', ?)
+            """, id, item.quantity(), item.quantity(), actorId);
+        users.recordOperationalEvent(actorId, "INVENTORY_CREATED", "INVENTORY", id,
+            "openingQuantity=" + item.quantity());
         return getInventoryById((int) id);
     }
 
@@ -80,7 +88,10 @@ public class InventoryController {
             @RequestBody InventoryRequest item) {
 
         validate(item);
-        lockInventory(id);
+        Map<String, Object> existing = lockInventory(id);
+        if (((Number) existing.get("quantity")).intValue() != item.quantity())
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                "On-hand quantity must be changed through the stock adjustment endpoint");
         long warehouseId = resolveWarehouse(item.warehouse());
         long productId = resolveProduct(item, true);
         ensureNoDuplicateLocation(productId, warehouseId, (long) id);
@@ -112,6 +123,8 @@ public class InventoryController {
                 HttpStatus.NOT_FOUND, "Inventory item not found"
             );
         }
+        users.recordOperationalEvent(users.requireCurrentUserId(), "INVENTORY_UPDATED", "INVENTORY", id,
+            "product, location, or value fields updated");
         return getInventoryById(id);
     }
 
@@ -120,6 +133,11 @@ public class InventoryController {
     @Transactional
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteInventory(@PathVariable int id) {
+        Integer movements = jdbcTemplate.queryForObject(
+            "SELECT COUNT(*) FROM inventory_movements WHERE inventory_id = ?", Integer.class, id);
+        if (movements != null && movements > 0)
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                "Inventory with stock movement history cannot be deleted");
         Integer openLines = jdbcTemplate.queryForObject("""
             SELECT COUNT(*) FROM purchase_order_lines WHERE inventory_id = ?
             """, Integer.class, id);
@@ -135,6 +153,7 @@ public class InventoryController {
                 HttpStatus.NOT_FOUND, "Inventory item not found"
             );
         }
+        users.recordOperationalEvent(users.requireCurrentUserId(), "INVENTORY_DELETED", "INVENTORY", id, "");
     }
 
     private void validate(InventoryRequest item) {
