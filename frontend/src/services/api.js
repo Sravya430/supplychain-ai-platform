@@ -21,8 +21,9 @@ import { getDemoInventoryAssessment, getDemoInventoryAssessments } from './demoA
 const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL || 'http://localhost:8081/api';
 
-// Demo mode is the default for the office laptop.
-// Change VITE_DATA_MODE to LIVE when a backend is available.
+// Demo mode stores clearly labeled simulated records in browser localStorage.
+// Authentication and forecast requests still pass through the Spring Boot BFF.
+// Set VITE_DATA_MODE=LIVE to back inventory, shipments, and suppliers with PostgreSQL.
 const DATA_MODE = (
   import.meta.env.VITE_DATA_MODE || 'DEMO'
 ).toUpperCase();
@@ -153,11 +154,15 @@ export const getInventoryStock = (id) => isDemoMode
   ? Promise.resolve(getDemoStockAccounting(id))
   : apiRequest(`/inventory/${id}/stock`);
 
-export const adjustInventoryStock = (id, adjustment) => apiRequest(`/inventory/${id}/adjustments`, {
-  method: 'POST', body: JSON.stringify(adjustment),
-});
+export const adjustInventoryStock = (id, adjustment) => isDemoMode
+  ? Promise.reject(new ApiRequestError('Manual stock adjustments are available in LIVE mode only.', 400))
+  : apiRequest(`/inventory/${id}/adjustments`, {
+      method: 'POST', body: JSON.stringify(adjustment),
+    });
 
-export const getInventoryMovements = (id) => apiRequest(`/inventory/${id}/movements`);
+export const getInventoryMovements = (id) => isDemoMode
+  ? Promise.resolve([])
+  : apiRequest(`/inventory/${id}/movements`);
 
 export const getInventoryPolicy = (id) => isDemoMode
   ? Promise.resolve({ inventoryId: Number(id), policyAvailable: Boolean(getDemoPolicy(id)), policy: getDemoPolicy(id) })
@@ -216,10 +221,12 @@ export const receiveInventoryGoods = (orderId, lineId, receipt) => isDemoMode
       }),
     });
 
-export const cancelInventoryReceipt = (orderId, receiptId, reason) => apiRequest(
-  `/inventory/purchase-orders/${orderId}/receipts/${receiptId}`,
-  { method: 'DELETE', body: JSON.stringify({ reason }) }
-);
+export const cancelInventoryReceipt = (orderId, receiptId, reason) => isDemoMode
+  ? Promise.reject(new ApiRequestError('Receipt cancellation is available in LIVE mode only.', 400))
+  : apiRequest(
+      `/inventory/purchase-orders/${orderId}/receipts/${receiptId}`,
+      { method: 'DELETE', body: JSON.stringify({ reason }) }
+    );
 
 export const reviewInventoryAssessment = (id, assessmentKey, decision, note) => isDemoMode
   ? Promise.resolve(saveDemoAssessmentReview(id, assessmentKey, decision, note))
@@ -275,8 +282,8 @@ export const getAiServiceHealth = () => apiRequest('/ai/health');
 export const getAiDatabaseHealth = () => apiRequest('/ai/database');
 export const getAiReadiness = () => apiRequest('/ai/readiness');
 
-// Live forecasts are coordinated through Spring Boot. DEMO mode keeps the
-// standalone AI service available without requiring the database-backed API.
+// Both LIVE and DEMO forecasts are proxied through the authenticated Spring Boot BFF.
+// DEMO requests simulated provenance explicitly; LIVE requests actual provenance only.
 export const getDemandForecast = () =>
   isDemoMode
     ? apiRequest('/forecast/demo/demand')
@@ -289,7 +296,7 @@ export const startLogin = () => {
   window.location.assign(`${backendRoot}/oauth2/authorization/keycloak`);
 };
 export const logout = async () => {
-  const token = csrfToken || await loadCsrfToken();
+  const token = await loadCsrfToken();
   const form = document.createElement('form');
   form.method = 'POST';
   form.action = `${API_BASE_URL}/auth/logout`;
