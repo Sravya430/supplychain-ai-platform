@@ -22,7 +22,7 @@ Supply teams need to reconcile physical stock, allocations, confirmed incoming o
 | Database | PostgreSQL, Flyway migrations | `localhost:5432` |
 | Forecast and readiness API | Python, FastAPI | `http://localhost:8001` |
 
-DEMO mode stores clearly labeled sample records in browser localStorage and does not require PostgreSQL or Spring Boot. LIVE mode uses the database-backed Spring API and never silently substitutes demo records. Forecast calls in LIVE mode are proxied through Spring to FastAPI and request actual provenance only.
+DEMO mode stores clearly labeled sample records in browser localStorage and does not require live operational records in PostgreSQL. Both DEMO and LIVE modes authenticate through the Spring Boot BFF. Forecast calls in both modes are proxied through Spring to FastAPI: DEMO requests `source=simulated` explicitly, and LIVE requests `source=actual` only. Browser direct CORS access to FastAPI is disabled.
 
 ## Quick start: DEMO
 
@@ -58,6 +58,18 @@ The root `.env.example`, `frontend/.env.example`, and `ai-service/.env.example` 
 
 The Spring API provides inventory, stock accounting, allocations, purchase orders, receipts, replenishment policies and assessment reviews, plus shipment, supplier, status, database health, and a forecast proxy. FastAPI provides health, readiness, forecast, and optional database data endpoints. Detailed route and payload references are in the [backend README](backend/README.md) and [AI service README](ai-service/README.md).
 
+## Engineering Documentation
+
+- [AGENTS.md](AGENTS.md) — Engineering safety rules and conventions
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — System architecture and component diagram
+- [docs/FINAL_ENGINEERING_AUDIT.md](docs/FINAL_ENGINEERING_AUDIT.md) — Feature-by-feature audit and completion score
+- [docs/SECURITY.md](docs/SECURITY.md) — OIDC BFF, RBAC matrix, CSRF, headers, and gaps
+- [docs/API_DOCUMENTATION.md](docs/API_DOCUMENTATION.md) — REST endpoint and error contract reference
+- [docs/LOCAL_SETUP.md](docs/LOCAL_SETUP.md) — Windows local startup guide
+- [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) — Docker, production env, backup/restore, and rollback
+- [docs/TESTING.md](docs/TESTING.md) — Automated test suites and CI pipeline
+- [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md) — Current honest limitations
+
 ## Verification
 
 ```powershell
@@ -81,7 +93,7 @@ No verified product screenshots are currently included in the repository.
 
 The approved Random Forest artifact at `ai-service/artifacts/demand_forecast.joblib` is intentionally excluded from Git and is currently missing. On the development Windows environment, Windows Application Control blocked a scikit-learn DLL during training. Do not bypass that control. Provision the artifact only through the documented existing training pipeline in a trusted compatible environment. Without it, forecasts are unavailable.
 
-The current model pipeline is simulated-data-only and does not establish business accuracy. LIVE forecasts remain unavailable without verified ACTUAL history and an approved actual-data training/provenance path. There are currently zero ACTUAL demand-history rows. Forecasting is a seven-day horizon; unsupported or missing inputs are reported as unavailable. The application has no authentication or authorization. The AI assistant, notifications, global search, and system-status recording are not implemented.
+The current model pipeline is simulated-data-only and does not establish business accuracy. LIVE forecasts remain unavailable without verified ACTUAL history and an approved actual-data training/provenance path. There are currently zero ACTUAL demand-history rows. Forecasting is a seven-day horizon; unsupported or missing inputs are reported as unavailable. Authentication and role-based authorization are implemented through an OIDC BFF (`ADMIN`, `INVENTORY_MANAGER`, `OPERATIONS_MANAGER`, `VIEWER`); interactive browser login/logout requires provisioning a local IdP user and operator-mapped ADMIN record. The AI assistant, notifications, and system-status recording are not implemented. See [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md) for the complete list.
 
 ## Roadmap
 
@@ -125,11 +137,11 @@ for the approved regeneration command and current environment limitation.
 
 The React client centralizes network access in `frontend/src/services/api.js`.
 Inventory, shipments and suppliers use the Spring Boot REST API in LIVE mode;
-DEMO mode uses browser localStorage. Forecast requests use FastAPI directly in
-DEMO mode and pass through the Spring Boot forecast proxy in LIVE mode. The AI
-service reads PostgreSQL only for its optional `/api/data/*` and database
-health routes; forecasting uses generated simulated history and a local model
-artifact.
+DEMO mode uses browser localStorage. Forecast requests in both DEMO and LIVE modes
+pass through the authenticated Spring Boot BFF proxy; direct browser CORS access
+to FastAPI is disabled. The AI service reads PostgreSQL only for its optional
+`/api/data/*` and database health routes; forecasting uses generated simulated
+history and a local model artifact.
 
 Spring Boot endpoints:
 
