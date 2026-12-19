@@ -1,0 +1,118 @@
+name: Nitisara CI
+
+on:
+  push:
+    branches: [master, feature/**]
+  pull_request:
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend:
+    name: Frontend lint, test, audit, build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - run: npm audit --omit=dev --audit-level=high
+
+  backend:
+    name: Backend compile, unit & PostgreSQL integration tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_DB: nitisara_ci
+          POSTGRES_USER: nitisara_ci
+          POSTGRES_PASSWORD: ci_ephemeral_password_only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U nitisara_ci -d nitisara_ci"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Run H2 test suite
+        run: chmod +x mvnw && ./mvnw -B test
+      - name: Run Flyway V1-V6 & PostgreSQL 16 integration tests
+        env:
+          TEST_DB_URL: jdbc:postgresql://127.0.0.1:5432/nitisara_ci
+          TEST_DB_USERNAME: nitisara_ci
+          TEST_DB_PASSWORD: ci_ephemeral_password_only
+          TEST_DB_DRIVER: org.postgresql.Driver
+          TEST_FLYWAY_ENABLED: "true"
+          TEST_SQL_INIT_MODE: never
+        run: ./mvnw -B test
+
+  ai-service:
+    name: AI service tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ai-service
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: ai-service/requirements-dev.txt
+      - run: python -m pip install --upgrade pip && pip install -r requirements-dev.txt
+      - name: Run readiness & security boundary unit tests
+        run: |
+          python -m unittest tests.test_forecast_readiness tests.test_security_boundary -v
+      - name: Run full pytest suite
+        run: python -m pytest -q
+
+  secret-scan:
+    name: Secret scanning
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  docker-build:
+    name: Docker image builds
+    needs: [frontend, backend, ai-service]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build backend image
+        run: docker build --tag nitisara-backend:ci ./backend
+      - name: Build frontend image
+        run: docker build --tag nitisara-frontend:ci --build-arg VITE_DATA_MODE=LIVE --build-arg VITE_API_BASE_URL=http://localhost:8081/api ./frontend
+      - name: Build AI service image
+        run: docker build --tag nitisara-ai-service:ci ./ai-service

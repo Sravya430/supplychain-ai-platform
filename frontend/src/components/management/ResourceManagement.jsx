@@ -12,6 +12,10 @@ export default function ResourceManagement({ config, api, canMutate = true }) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [sortConfig, setSortConfig] = useState({ key: null, direction: 'asc' });
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState({});
@@ -64,19 +68,48 @@ export default function ResourceManagement({ config, api, canMutate = true }) {
     };
   }, [api]);
 
-  const filteredRecords = records.filter(record => {
+  useEffect(() => {
+    if (!showForm) return undefined;
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape' && !saving) setShowForm(false);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [showForm, saving]);
+
+  const filteredRecords = useMemo(() => {
     const query = search.toLowerCase();
+    const matches = records.filter(record => {
+      const matchesSearch = config.searchKeys.some(key =>
+        String(record[key] ?? '').toLowerCase().includes(query)
+      );
+      const matchesStatus =
+        statusFilter === 'ALL' ||
+        record[config.statusKey] === statusFilter;
+      return matchesSearch && matchesStatus;
+    });
+    if (!sortConfig.key) return matches;
+    const dir = sortConfig.direction === 'asc' ? 1 : -1;
+    return [...matches].sort((left, right) => {
+      const a = left[sortConfig.key];
+      const b = right[sortConfig.key];
+      if (a == null && b == null) return 0;
+      if (a == null) return 1;
+      if (b == null) return -1;
+      if (typeof a === 'number' && typeof b === 'number') return (a - b) * dir;
+      return String(a).localeCompare(String(b), undefined, { numeric: true }) * dir;
+    });
+  }, [records, search, statusFilter, config, sortConfig]);
 
-    const matchesSearch = config.searchKeys.some(key =>
-      String(record[key] ?? '').toLowerCase().includes(query)
-    );
+  const totalPages = Math.max(1, Math.ceil(filteredRecords.length / pageSize));
+  const currentPage = Math.min(page, totalPages);
+  const pagedRecords = filteredRecords.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
-    const matchesStatus =
-      statusFilter === 'ALL' ||
-      record[config.statusKey] === statusFilter;
-
-    return matchesSearch && matchesStatus;
-  });
+  function toggleSort(key) {
+    setSortConfig((current) => current.key === key
+      ? { key, direction: current.direction === 'asc' ? 'desc' : 'asc' }
+      : { key, direction: 'asc' });
+  }
 
   function openAddForm() {
     setEditingId(null);
@@ -91,7 +124,7 @@ export default function ResourceManagement({ config, api, canMutate = true }) {
     config.fields.forEach(field => {
       const value = record[field.key];
       values[field.name] =
-        value == null ? '' : String(value);
+        value == null ? '' : field.type === 'date' ? String(value).slice(0, 10) : String(value);
     });
 
     setEditingId(record.id);
@@ -155,6 +188,7 @@ export default function ResourceManagement({ config, api, canMutate = true }) {
 
       if (!isMounted.current) return;
       setShowForm(false);
+      setNotice(editingId !== null ? `${config.singular} updated.` : `${config.singular} created.`);
       setEditingId(null);
       setForm({ ...emptyForm });
       await loadRecords();
@@ -178,6 +212,7 @@ export default function ResourceManagement({ config, api, canMutate = true }) {
       setError('');
       await api.remove(record.id);
       if (!isMounted.current) return;
+      setNotice(`${config.singular} deleted.`);
       await loadRecords();
     } catch (err) {
       if (isMounted.current) {
@@ -214,11 +249,19 @@ export default function ResourceManagement({ config, api, canMutate = true }) {
       </div>
 
       {error && (
-        <div className="resource-error">
+        <div className="resource-error" role="alert">
           <AlertTriangle size={17} />
           <span>{error}</span>
           <button onClick={() => setError('')} aria-label="Dismiss error">
             <X size={16} />
+          </button>
+        </div>
+      )}
+      {notice && (
+        <div className="inventory-success" role="status">
+          <span>{notice}</span>
+          <button onClick={() => setNotice('')} aria-label="Dismiss notice">
+            <X size={14} />
           </button>
         </div>
       )}
@@ -313,17 +356,29 @@ export default function ResourceManagement({ config, api, canMutate = true }) {
             <table className="resource-data-table">
               <thead>
                 <tr>
-                  {config.columns.map(column => (
-                    <th key={column.key + column.label}>
-                      {column.label}
-                    </th>
-                  ))}
+                  {config.columns.map(column => {
+                    const isSorted = sortConfig.key === column.key;
+                    return (
+                      <th
+                        key={column.key + column.label}
+                        aria-sort={isSorted ? (sortConfig.direction === 'asc' ? 'ascending' : 'descending') : 'none'}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => toggleSort(column.key)}
+                          style={{ background: 'none', border: 'none', color: 'inherit', font: 'inherit', cursor: 'pointer', padding: 0 }}
+                        >
+                          {column.label}{isSorted ? (sortConfig.direction === 'asc' ? ' ↑' : ' ↓') : ''}
+                        </button>
+                      </th>
+                    );
+                  })}
                   {canMutate && <th className="actions-heading">ACTIONS</th>}
                 </tr>
               </thead>
 
               <tbody>
-                {filteredRecords.map(record => (
+                {pagedRecords.map(record => (
                   <tr key={record.id}>
                     {config.columns.map(column => {
                       const rawValue = record[column.key];
@@ -362,6 +417,7 @@ export default function ResourceManagement({ config, api, canMutate = true }) {
                           className="row-edit"
                           onClick={() => openEditForm(record)}
                           title="Edit record"
+                          aria-label={`Edit ${config.singular.toLowerCase()} ${record[config.columns[0]?.key] || record.id}`}
                         >
                           <Pencil size={15} />
                         </button>
@@ -369,6 +425,7 @@ export default function ResourceManagement({ config, api, canMutate = true }) {
                           className="row-delete"
                           onClick={() => handleDelete(record)}
                           title="Delete record"
+                          aria-label={`Delete ${config.singular.toLowerCase()} ${record[config.columns[0]?.key] || record.id}`}
                         >
                           <Trash2 size={15} />
                         </button>
@@ -381,13 +438,23 @@ export default function ResourceManagement({ config, api, canMutate = true }) {
           </div>
         )}
 
-        <div className="resource-table-footer">
-          Showing {filteredRecords.length} of {records.length} records
+        <div className="resource-table-footer" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+          <span>Showing {pagedRecords.length} of {filteredRecords.length} filtered ({records.length} total)</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <select aria-label="Rows per page" value={pageSize} onChange={(event) => { setPageSize(Number(event.target.value)); setPage(1); }}>
+              <option value={10}>10 / page</option>
+              <option value={25}>25 / page</option>
+              <option value={50}>50 / page</option>
+            </select>
+            <button type="button" className="secondary-button" disabled={currentPage <= 1} onClick={() => setPage((value) => Math.max(1, value - 1))}>Previous</button>
+            <span>Page {currentPage} of {totalPages}</span>
+            <button type="button" className="secondary-button" disabled={currentPage >= totalPages} onClick={() => setPage((value) => Math.min(totalPages, value + 1))}>Next</button>
+          </div>
         </div>
       </section>
 
       {showForm && (
-        <div className="resource-modal-overlay">
+        <div className="resource-modal-overlay" role="dialog" aria-modal="true" aria-label={editingId !== null ? `Edit ${config.singular}` : `Add ${config.singular}`}>
           <div className="resource-modal">
 
             <div className="resource-modal-header">

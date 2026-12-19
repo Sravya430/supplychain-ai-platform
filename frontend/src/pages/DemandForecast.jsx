@@ -188,11 +188,15 @@ function ForecastChart({ forecast }) {
   );
 }
 
+function seriesKey(product) {
+  return `${product.sku}::${product.warehouse || ''}`;
+}
+
 export default function DemandForecast() {
   const [forecastData, setForecastData] = useState([]);
   const [inventory, setInventory] = useState([]);
   const [inventoryError, setInventoryError] = useState('');
-  const [selectedSku, setSelectedSku] = useState('');
+  const [selectedKey, setSelectedKey] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -204,14 +208,14 @@ export default function DemandForecast() {
       const results = await fetchForecastResults();
       setForecastData(results);
 
-      setSelectedSku((currentSku) => {
+      setSelectedKey((currentKey) => {
         const stillExists = results.some(
-          (product) => product.sku === currentSku
+          (product) => seriesKey(product) === currentKey
         );
 
         return stillExists
-          ? currentSku
-          : results[0]?.sku || '';
+          ? currentKey
+          : (results[0] ? seriesKey(results[0]) : '');
       });
     } catch (err) {
       setError(
@@ -237,10 +241,10 @@ export default function DemandForecast() {
       .then((results) => {
         if (!active) return;
         setForecastData(results);
-        setSelectedSku((currentSku) =>
-          results.some((product) => product.sku === currentSku)
-            ? currentSku
-            : results[0]?.sku || ''
+        setSelectedKey((currentKey) =>
+          results.some((product) => seriesKey(product) === currentKey)
+            ? currentKey
+            : (results[0] ? seriesKey(results[0]) : '')
         );
       })
       .catch((err) => {
@@ -260,9 +264,9 @@ export default function DemandForecast() {
   const selectedProduct = useMemo(
     () =>
       forecastData.find(
-        (product) => product.sku === selectedSku
+        (product) => seriesKey(product) === selectedKey
       ),
-    [forecastData, selectedSku]
+    [forecastData, selectedKey]
   );
 
   const forecast = selectedProduct?.forecast || [];
@@ -358,17 +362,17 @@ export default function DemandForecast() {
               </label>
               <select
                 id="forecast-product"
-                value={selectedSku}
+                value={selectedKey}
                 onChange={(event) =>
-                  setSelectedSku(event.target.value)
+                  setSelectedKey(event.target.value)
                 }
               >
                 {forecastData.map((product) => (
                   <option
-                    key={product.sku}
-                    value={product.sku}
+                    key={seriesKey(product)}
+                    value={seriesKey(product)}
                   >
-                    {product.product_name} ({product.sku})
+                    {product.product_name} ({product.sku}) — {product.warehouse || 'No warehouse'}
                   </option>
                 ))}
               </select>

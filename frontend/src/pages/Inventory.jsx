@@ -128,6 +128,10 @@ export default function Inventory() {
   const [reviewNote, setReviewNote] = useState('');
   const [adjustmentForm, setAdjustmentForm] = useState({ newQuantity: '', reason: '', reference: '' });
   const [movements, setMovements] = useState([]);
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('ALL');
+  const [sortBy, setSortBy] = useState('product_name');
+  const [showReleasedAllocations, setShowReleasedAllocations] = useState(false);
 
   const loadRecords = useCallback(async (preferredId) => {
     try {
@@ -224,6 +228,27 @@ export default function Inventory() {
   const incomingTotal = !assessmentError && incomingValues.length > 0
     && incomingValues.every((value) => Number.isFinite(Number(value)))
     ? incomingValues.reduce((sum, value) => sum + Number(value), 0) : null;
+
+  const filteredRecords = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    const list = records.filter((item) => {
+      const summary = assessments.find((row) => Number(row.inventoryId) === Number(item.id));
+      const matchesSearch = !query || [item.product_name, item.sku, item.warehouse, item.category]
+        .some((value) => String(value ?? '').toLowerCase().includes(query));
+      const matchesStatus = statusFilter === 'ALL'
+        || String(summary?.status || 'INSUFFICIENT_DATA') === statusFilter;
+      return matchesSearch && matchesStatus;
+    });
+    return [...list].sort((left, right) => {
+      const leftSummary = assessments.find((row) => Number(row.inventoryId) === Number(left.id));
+      const rightSummary = assessments.find((row) => Number(row.inventoryId) === Number(right.id));
+      if (sortBy === 'quantity') return Number(right.quantity || 0) - Number(left.quantity || 0);
+      if (sortBy === 'available') return Number(rightSummary?.stock?.availableStock ?? -1) - Number(leftSummary?.stock?.availableStock ?? -1);
+      if (sortBy === 'position') return Number(rightSummary?.stock?.inventoryPosition ?? -1) - Number(leftSummary?.stock?.inventoryPosition ?? -1);
+      if (sortBy === 'warehouse') return String(left.warehouse || '').localeCompare(String(right.warehouse || ''));
+      return String(left.product_name || '').localeCompare(String(right.product_name || ''));
+    });
+  }, [records, assessments, search, statusFilter, sortBy]);
 
   async function refresh() {
     setNotice('');
@@ -440,11 +465,37 @@ export default function Inventory() {
       <section className="inventory-layout">
         <div className="panel inventory-list-panel">
           <div className="panel-heading"><div><h3>By product and warehouse</h3><p>Each row is assessed independently.</p></div><Package size={20} /></div>
+          <div className="resource-toolbar" style={{ marginBottom: '12px', gap: '8px', flexWrap: 'wrap' }}>
+            <input
+              aria-label="Search inventory"
+              placeholder="Search SKU, product, warehouse..."
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              style={{ flex: '1 1 180px' }}
+            />
+            <select aria-label="Filter by assessment status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
+              <option value="ALL">All statuses</option>
+              <option value="HEALTHY">Healthy</option>
+              <option value="MONITOR">Monitor</option>
+              <option value="REORDER_RECOMMENDED">Reorder recommended</option>
+              <option value="CRITICAL_STOCK_RISK">Critical stock risk</option>
+              <option value="POLICY_CONFLICT">Policy conflict</option>
+              <option value="INSUFFICIENT_DATA">Insufficient data</option>
+            </select>
+            <select aria-label="Sort inventory" value={sortBy} onChange={(event) => setSortBy(event.target.value)}>
+              <option value="product_name">Sort: Product</option>
+              <option value="warehouse">Sort: Warehouse</option>
+              <option value="quantity">Sort: On-hand (high)</option>
+              <option value="available">Sort: Available (high)</option>
+              <option value="position">Sort: Position (high)</option>
+            </select>
+          </div>
           {loading ? <div className="inventory-empty"><RefreshCw className="refresh-spin" /> Loading inventory…</div>
             : records.length === 0 ? <div className="inventory-empty">No inventory records. Add one to begin the stock workflow.</div>
+              : filteredRecords.length === 0 ? <div className="inventory-empty">No inventory records match the current search or filter.</div>
               : <div className="inventory-table-wrap"><table className="inventory-table">
                 <thead><tr><th>Product</th><th>Warehouse</th><th>On hand</th><th>Available</th><th>Position</th><th>Assessment</th></tr></thead>
-                <tbody>{records.map((item) => {
+                <tbody>{filteredRecords.map((item) => {
                   const summary = assessments.find((row) => Number(row.inventoryId) === Number(item.id));
                   return <tr key={item.id} className={Number(selectedId) === Number(item.id) ? 'selected' : ''} onClick={() => setSelectedId(item.id)}>
                     <td><strong>{item.product_name}</strong><small>{item.sku}</small></td>
@@ -528,7 +579,7 @@ export default function Inventory() {
               <div className="panel inventory-subpanel">
                 <div className="panel-heading"><div><h3>Replenishment policy</h3><p>Only configured values are used.</p></div><Save size={18} /></div>
                 {canManageInventory && policyForm && <form onSubmit={savePolicy} className="inventory-policy-form">
-                  <div className="inventory-form-grid">{POLICY_FIELDS.map(([key, label]) => <label key={key}><span>{label}</span><input type="number" min="0" step="1" value={policyForm[key]} onChange={(event) => setPolicyForm((current) => ({ ...current, [key]: event.target.value }))} /></label>)}</div>
+                  <div className="inventory-form-grid">{POLICY_FIELDS.map(([key, label]) => <label key={key}><span>{label}</span><input type="number" min={key === 'minimum_order_quantity' || key === 'pack_size' ? 1 : 0} step="1" value={policyForm[key]} onChange={(event) => setPolicyForm((current) => ({ ...current, [key]: event.target.value }))} /></label>)}</div>
                   <label className="inventory-date-field"><span>Effective date</span><input type="date" value={policyForm.effective_date} onChange={(event) => setPolicyForm((current) => ({ ...current, effective_date: event.target.value }))} /></label>
                   <button className="primary-button" type="submit" disabled={saving}><Save size={15} /> Save policy</button>
                 </form>}
@@ -542,11 +593,16 @@ export default function Inventory() {
                   <input required type="number" min="1" step="1" placeholder="Units" value={allocationForm.quantity} onChange={(event) => setAllocationForm((current) => ({ ...current, quantity: event.target.value }))} />
                   <button className="secondary-button" type="submit">Allocate</button>
                 </form>}
-                <ul className="inventory-compact-list">{allocations.filter((item) => item.status === 'ACTIVE').map((item) => <li key={item.id}>
-                  <span>{item.allocation_reference} · {shown(item.quantity)} units</span>
-                  {canOperate && <button className="text-button" onClick={() => releaseAllocation(item.allocation_reference)}><RotateCcw size={14} /> Release</button>}
+                <ul className="inventory-compact-list">{allocations.filter((item) => showReleasedAllocations || item.status === 'ACTIVE').map((item) => <li key={item.id}>
+                  <span>{item.allocation_reference} · {shown(item.quantity)} units{item.status !== 'ACTIVE' ? ` · ${item.status}` : ''}</span>
+                  {canOperate && item.status === 'ACTIVE' && <button className="text-button" onClick={() => releaseAllocation(item.allocation_reference)}><RotateCcw size={14} /> Release</button>}
                 </li>)}</ul>
-                {allocations.filter((item) => item.status === 'ACTIVE').length === 0 && <p className="inventory-muted">No active allocations.</p>}
+                {allocations.some((item) => item.status !== 'ACTIVE') && (
+                  <button type="button" className="text-button" onClick={() => setShowReleasedAllocations((value) => !value)}>
+                    {showReleasedAllocations ? 'Hide released allocations' : 'Show released allocations'}
+                  </button>
+                )}
+                {allocations.filter((item) => showReleasedAllocations || item.status === 'ACTIVE').length === 0 && <p className="inventory-muted">No active allocations.</p>}
               </div>
 
               <div className="panel inventory-subpanel inventory-procurement-panel">
@@ -570,7 +626,9 @@ export default function Inventory() {
                       <span>Ordered {shown(line.ordered_quantity)} · received {shown(line.received_quantity)} · remaining {shown(remaining)}</span>
                       {line.receipts.map((receipt) => <small key={receipt.id}>
                         {receipt.receipt_reference}: {shown(receipt.quantity)} units on {receipt.actual_receipt_date}
-                        {receipt.cancelled_at ? ' · CANCELLED' : canOperate && !isDemoDataMode() && <button className="text-button" onClick={() => cancelReceipt(order, receipt)}>Cancel receipt</button>}
+                        {receipt.cancelled_at
+                          ? ` · CANCELLED${receipt.cancellation_reason ? ` (${receipt.cancellation_reason})` : ''}`
+                          : canOperate && !isDemoDataMode() && <button className="text-button" onClick={() => cancelReceipt(order, receipt)}>Cancel receipt</button>}
                       </small>)}
                       {canOperate && remaining > 0 && <form className="inventory-inline-form" onSubmit={(event) => submitReceipt(event, order, line)}>
                         <input required placeholder="Receipt reference" value={receiptForms[key]?.reference || ''} onChange={(event) => setReceiptForms((current) => ({ ...current, [key]: { ...current[key], reference: event.target.value } }))} />
@@ -590,9 +648,9 @@ export default function Inventory() {
         <div className="resource-modal-header"><div><span>INVENTORY RECORD</span><h2>{editingId == null ? 'Add inventory' : 'Edit inventory'}</h2><p>Product and warehouse identity are required.</p></div><button className="modal-close" onClick={() => setShowItemForm(false)}><X size={18} /></button></div>
         <form onSubmit={saveItem}><div className="resource-form-grid">
           {[
-            ['sku', 'SKU', 'text'], ['productName', 'Product name', 'text'], ['category', 'Category', 'text'],
-            ['quantity', 'On-hand quantity', 'number'], ['unitPrice', 'Unit price', 'number'], ['warehouse', 'Warehouse', 'text'],
-          ].filter(([name]) => canManageInventory && (editingId == null || name !== 'quantity')).map(([name, label, type]) => <label className="resource-form-field" key={name}><span>{label} *</span><input required name={name} type={type} min={type === 'number' ? 0 : undefined} step={name === 'unitPrice' ? '0.01' : type === 'number' ? 1 : undefined} value={itemForm[name]} onChange={(event) => setItemForm((current) => ({ ...current, [name]: event.target.value }))} /></label>)}
+            ['sku', 'SKU', 'text', true], ['productName', 'Product name', 'text', true], ['category', 'Category', 'text', false],
+            ['quantity', 'On-hand quantity', 'number', true], ['unitPrice', 'Unit price', 'number', true], ['warehouse', 'Warehouse', 'text', true],
+          ].filter(([name]) => canManageInventory && (editingId == null || name !== 'quantity')).map(([name, label, type, isRequired]) => <label className="resource-form-field" key={name}><span>{label}{isRequired ? ' *' : ''}</span><input required={isRequired} name={name} type={type} min={type === 'number' ? 0 : undefined} step={name === 'unitPrice' ? '0.01' : type === 'number' ? 1 : undefined} value={itemForm[name]} onChange={(event) => setItemForm((current) => ({ ...current, [name]: event.target.value }))} /></label>)}
         </div><div className="resource-modal-footer"><button type="button" className="secondary-button" onClick={() => setShowItemForm(false)}>Cancel</button><button type="submit" className="primary-button" disabled={saving}>{saving ? 'Saving…' : 'Save inventory'}</button></div></form>
       </div></div>}
     </div>

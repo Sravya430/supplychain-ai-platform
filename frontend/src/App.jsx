@@ -71,7 +71,7 @@ function App() {
         return <Settings />;
 
       default:
-        return <Dashboard />;
+        return <Dashboard onNavigate={setActivePage} />;
     }
   }
 
@@ -84,7 +84,7 @@ function App() {
       />
 
       <main className="main-area">
-        <Navbar activePage={activePage} user={auth.user} onLogout={auth.logout} />
+        <Navbar activePage={activePage} user={auth.user} onLogout={auth.logout} onNavigate={setActivePage} />
         {renderPage()}
       </main>
     </div>

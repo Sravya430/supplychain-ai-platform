@@ -73,8 +73,9 @@ public class SupplierController {
             """;
 
         long id = insertAndGetId(sql, supplier.supplierCode().trim(), supplier.supplierName().trim(),
-            supplier.contactPerson(), supplier.email(), supplier.phone(), supplier.category(), supplier.city(),
-            supplier.country(), supplier.rating(), supplier.status().toUpperCase());
+            trimToNull(supplier.contactPerson()), trimToNull(supplier.email()), trimToNull(supplier.phone()),
+            trimToNull(supplier.category()), trimToNull(supplier.city()),
+            trimToNull(supplier.country()), supplier.rating(), supplier.status().toUpperCase());
         users.recordOperationalEvent(users.requireCurrentUserId(), "SUPPLIER_CREATED", "SUPPLIER", id,
             "supplierCode=" + supplier.supplierCode().trim());
         return getSupplierById((int) id);
@@ -107,8 +108,9 @@ public class SupplierController {
             """;
 
         if (jdbcTemplate.update(sql, supplier.supplierCode().trim(), supplier.supplierName().trim(),
-                supplier.contactPerson(), supplier.email(), supplier.phone(), supplier.category(), supplier.city(),
-                supplier.country(), supplier.rating(), supplier.status().toUpperCase(), id) == 0) {
+                trimToNull(supplier.contactPerson()), trimToNull(supplier.email()), trimToNull(supplier.phone()),
+                trimToNull(supplier.category()), trimToNull(supplier.city()),
+                trimToNull(supplier.country()), supplier.rating(), supplier.status().toUpperCase(), id) == 0) {
             throw new ResponseStatusException(
                 HttpStatus.NOT_FOUND, "Supplier not found"
             );
@@ -146,8 +148,17 @@ public class SupplierController {
         if (supplier == null
                 || supplier.supplierCode() == null
                 || supplier.supplierCode().isBlank()
+                || supplier.supplierCode().trim().length() > 100
                 || supplier.supplierName() == null
                 || supplier.supplierName().isBlank()
+                || supplier.supplierName().trim().length() > 200
+                || (supplier.contactPerson() != null && supplier.contactPerson().trim().length() > 200)
+                || (supplier.email() != null && !supplier.email().isBlank()
+                    && (supplier.email().trim().length() > 320 || !supplier.email().trim().matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")))
+                || (supplier.phone() != null && supplier.phone().trim().length() > 50)
+                || (supplier.category() != null && supplier.category().trim().length() > 100)
+                || (supplier.city() != null && supplier.city().trim().length() > 150)
+                || (supplier.country() != null && supplier.country().trim().length() > 150)
                 || supplier.status() == null
                 || !VALID_STATUSES.contains(
                     supplier.status().toUpperCase()
@@ -162,6 +173,10 @@ public class SupplierController {
                 "Invalid supplier details"
             );
         }
+    }
+
+    private static String trimToNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
     }
 
     private void ensureSupplierCodeAvailable(String code, Long excludingId) {

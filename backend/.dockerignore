@@ -1,0 +1,6 @@
+target/
+.git/
+startup-error.txt
+HELP.md
+.env
+.env.*

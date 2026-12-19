@@ -72,6 +72,13 @@ public class AppUserService {
     @Transactional
     public LocalAppUser create(String subject, String displayName, String email, Set<String> roles, long actorId) {
         validateSubject(subject);
+        if (displayName != null && displayName.trim().length() > 200) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Display name must be 200 characters or fewer");
+        }
+        if (email != null && !email.isBlank()
+                && (email.trim().length() > 320 || !email.trim().matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"))) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Email address format is invalid");
+        }
         Set<String> normalizedRoles = validateRoles(roles);
         KeyHolder key = new GeneratedKeyHolder();
         try {

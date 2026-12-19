@@ -1,3 +1,4 @@
+import logging
 
 from fastapi import APIRouter, HTTPException
 
@@ -12,6 +13,7 @@ from app.database.repository import (
     get_demand_history_origin_counts,
 )
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/data", tags=["Data Exploration"])
 
 
@@ -26,10 +28,11 @@ def data_summary():
             detail=str(error),
         )
 
-    except Exception as error:
+    except Exception:
+        logger.exception("Unable to generate data summary")
         raise HTTPException(
             status_code=500,
-            detail=f"Unable to generate data summary: {str(error)}",
+            detail="Unable to generate data summary due to an internal service error.",
         )
 
 
@@ -44,10 +47,11 @@ def data_records():
             detail=str(error),
         )
 
-    except Exception as error:
+    except Exception:
+        logger.exception("Unable to retrieve database records")
         raise HTTPException(
             status_code=500,
-            detail=f"Unable to retrieve database records: {str(error)}",
+            detail="Unable to retrieve database records due to an internal service error.",
         )
 
 
@@ -65,10 +69,11 @@ def demand_history():
             detail=str(error),
         )
 
-    except Exception as error:
+    except Exception:
+        logger.exception("Unable to retrieve demand history")
         raise HTTPException(
             status_code=500,
-            detail=f"Unable to retrieve demand history: {str(error)}",
+            detail="Unable to retrieve demand history due to an internal service error.",
         )
 
 
@@ -93,8 +98,9 @@ def demand_history_summary():
             detail=str(error),
         )
 
-    except Exception as error:
+    except Exception:
+        logger.exception("Unable to summarize demand history")
         raise HTTPException(
             status_code=500,
-            detail=f"Unable to summarize demand history: {str(error)}",
+            detail="Unable to summarize demand history due to an internal service error.",
         )

@@ -42,12 +42,10 @@ export default function Settings() {
 
   useEffect(() => {
     let active = true;
-    const backendCheck = dataMode.mode === 'LIVE'
-      ? getSystemHealth().then(
-          (response) => ({ status: 'fulfilled', value: response }),
-          (reason) => ({ status: 'rejected', reason })
-        )
-      : Promise.resolve(null);
+    const backendCheck = getSystemHealth().then(
+      (response) => ({ status: 'fulfilled', value: response }),
+      (reason) => ({ status: 'rejected', reason })
+    );
     const databaseCheck = dataMode.mode === 'LIVE'
       ? getDatabaseHealth().then(
           (response) => ({ status: 'fulfilled', value: response }),
@@ -57,9 +55,12 @@ export default function Settings() {
 
     backendCheck.then((result) => {
       if (!active) return;
+      const connected = describeConnection(result);
       setServiceStatus((current) => ({
         ...current,
-        backend: result ? describeConnection(result) : 'Not used in DEMO mode',
+        backend: dataMode.mode === 'DEMO' && connected === 'Connected'
+          ? 'Connected (auth & forecast proxy)'
+          : connected,
       }));
     });
 
