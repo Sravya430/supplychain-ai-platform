@@ -1,7 +1,7 @@
 ﻿# Phase J — Implementation Report
 
 **Status:** Core implementation and local validation complete; not Phase J complete until independent Mac QA
-**Updated:** 2026-12-18
+**Updated:** 2026-12-19
 **Baseline:** `6871b1f77a06f7d74927177493a08a19bc980876`
 
 ## Implemented
@@ -18,7 +18,17 @@
 
 Windows 11 x64, Java `21.0.13.1`, Maven Wrapper `3.3.4` / Maven `3.10.3`, Node/npm, Python 3.12 service venv, Docker Desktop, Keycloak `26.8.3`, and PostgreSQL `16.16` (`pgvector/pgvector:pg16`). The Maven test invocation required approved access to the existing dependency cache. The PostgreSQL **test runs** used a separately named, loopback-published container with no volume and a temporary random password; those exact test containers were stopped and removed. **A later temporary OIDC smoke-test startup unexpectedly used the normal backend datasource, and Flyway applied V4–V6 to the existing `nitisara_db`. This violated the explicit instruction not to alter that database.** Read-only verification showed migration history V1–V6, zero inventory rows, zero movement rows, and zero application users. V5 inserted no baseline rows; the additive schema objects remain. The temporary backend on port 18082 was stopped, and the extra Keycloak callback used during the attempt was removed. No rollback was attempted because it would drop schema objects and could discard data written by a live process. The Keycloak development container remains on `127.0.0.1:8180`; bootstrap credentials remain in ignored `dev/keycloak/.env`.
 
-## Verification results
+## Latest verification (2026-12-19)
+
+- Hardened the OIDC startup guard: OIDC must be enabled unless the only active profile is `test`; insecure cookies are allowed only when the only active profile is `local`; every other profile set requires Secure cookies. Added seven focused tests. Local development now documents `SPRING_PROFILES_ACTIVE=local`.
+- Backend H2 suite: 38 tests passed, 0 failures/errors/skips, using a per-context random H2 database, H2 driver, Flyway disabled, and test schema initialization enabled. A first attempt with one fixed in-memory database name caused schema collisions across contexts; the corrected isolated run passed.
+- Backend PostgreSQL suite: 38 tests passed, 0 failures/errors/skips on the cached PostgreSQL 16.16 image, with Flyway enabled and SQL initialization disabled. V1–V6 succeeded on a newly created disposable database. Its isolated network and volume-free container were removed after the run.
+- The existing `nitisara_db` was queried read-only before and after the PostgreSQL suite. Migrations V1–V6 remain successful; inventory, movement, and app-user counts remain zero. No backend was started against this database and no persistent database write occurred during this verification.
+- Local Keycloak was started after confirming it had no mounted volume, used a network separate from PostgreSQL, and published only on `127.0.0.1:8180`. Public discovery for `nitisara-dev` succeeded and a request for `nitisara-bff` returned an authorization redirect. No user or Nitisara mapping was created. Interactive login, callback, and logout remain unverified.
+- Frontend `npm test` passed all 18 tests; `npm run lint` and `npm run build` passed on 2026-12-19.
+- The AI service venv still has no `pytest`; the full AI suite was not run, and no package was installed. No model artifact was opened, copied, or loaded.
+
+## Verification results (2026-12-18)
 
 - Backend H2 suite: `.\mvnw.cmd -B test` — **31 tests, 0 failures, 0 errors, 0 skipped**.
 - PostgreSQL 16.16 suite: same command with transient `TEST_DB_URL`, `TEST_DB_USERNAME`, `TEST_DB_PASSWORD`, `TEST_DB_DRIVER=org.postgresql.Driver`, `TEST_FLYWAY_ENABLED=true`, `TEST_SQL_INIT_MODE=never` — **31 tests, 0 failures, 0 errors, 0 skipped**. Flyway validated/applied V1–V6 against a fresh disposable database. Coverage includes authorization, CSRF, disabled-user rejection, actor attribution, stock/accounting/receipt rollback, receipt cancellation/replay rejection, over-receipt, and concurrent product/warehouse uniqueness.

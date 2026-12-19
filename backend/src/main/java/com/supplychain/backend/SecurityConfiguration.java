@@ -247,10 +247,14 @@ public class SecurityConfiguration {
 
     static class OidcSettingsGuard {
         OidcSettingsGuard(Environment environment, boolean oidcEnabled, boolean secureCookie) {
-            boolean production = Arrays.stream(environment.getActiveProfiles())
-                .anyMatch(profile -> profile.equalsIgnoreCase("prod") || profile.equalsIgnoreCase("production"));
-            if (production && (!oidcEnabled || !secureCookie)) {
-                throw new IllegalStateException("Production profile requires OIDC and Secure session/CSRF cookies over HTTPS");
+            String[] profiles = environment.getActiveProfiles();
+            boolean test = profiles.length == 1 && profiles[0].equalsIgnoreCase("test");
+            boolean local = profiles.length == 1 && profiles[0].equalsIgnoreCase("local");
+            if (!test && !oidcEnabled) {
+                throw new IllegalStateException("OIDC must be enabled outside the test profile");
+            }
+            if (!test && !local && !secureCookie) {
+                throw new IllegalStateException("Secure session/CSRF cookies are required outside local development over HTTPS");
             }
         }
     }

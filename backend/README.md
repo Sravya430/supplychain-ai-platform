@@ -17,7 +17,11 @@ The API uses Spring Security OAuth2 Client as a BFF. Set `OIDC_ENABLED=true`,
 process environment. Local provider and client setup is documented in
 [`dev/keycloak/README.md`](../dev/keycloak/README.md). Local HTTP development
 uses `SESSION_COOKIE_SECURE=false`; production must use HTTPS and
-`SESSION_COOKIE_SECURE=true` (the `prod` profile fails closed otherwise).
+`SESSION_COOKIE_SECURE=true`. OIDC is required in every runtime profile except
+the single `test` profile; only a single explicit `local` profile permits insecure
+cookies. Any other profile combination, including an unrecognized deployment
+profile, must use Secure cookies. For local HTTP development, start the backend with
+`SPRING_PROFILES_ACTIVE=local` and a configured OIDC provider.
 The browser receives an opaque server-side session cookie and an XSRF token;
 it does not receive provider bearer tokens. The frontend must include
 credentials and `X-XSRF-TOKEN` for mutations.

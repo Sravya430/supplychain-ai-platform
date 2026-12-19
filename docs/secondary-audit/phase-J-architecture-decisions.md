@@ -1,8 +1,9 @@
 ﻿# Phase J — Architecture and Authorization Decisions
 
 **Status:** Approved architecture implemented; independent Mac QA remains open
-**Updated:** 2026-12-18
+**Updated:** 2026-12-19
 **Baseline:** `6871b1f77a06f7d74927177493a08a19bc980876`
+**Latest verification:** `3460a511d960ea99996509a2e9e199656c6749ea` plus uncommitted startup-guard hardening
 
 ## Authentication architecture
 
@@ -32,7 +33,7 @@ The frontend hides actions using the same role capabilities, but Spring Security
 ## Session, CSRF, CORS, and deployment
 
 - Session cookie: server-side servlet session, HttpOnly, SameSite=Lax, 30-minute idle timeout, session ID rotation at login, invalidation on logout. OAuth tokens are not exposed to React.
-- CSRF stays enabled for unsafe methods. Backend issues an XSRF cookie and requires `X-XSRF-TOKEN`; local HTTP sets only the CSRF cookie non-Secure. Production profile fails at startup unless OIDC is enabled and session/CSRF cookies are Secure. Production must use HTTPS.
+- CSRF stays enabled for unsafe methods. Backend issues an XSRF cookie and requires `X-XSRF-TOKEN`; local HTTP sets only the CSRF cookie non-Secure. OIDC is mandatory outside the single `test` profile. Only the single `local` profile permits insecure cookies; all other profile sets, including no active profile, require Secure session/CSRF cookies. Production must use HTTPS.
 - Backend CORS is credentialed, exact-origin allowlisted, and limited to required methods/headers. FastAPI disables browser CORS; the React app uses the authenticated backend proxy.
 - Provider discovery and client credentials come from `OIDC_ISSUER_URI`, `OIDC_CLIENT_ID`, and `OIDC_CLIENT_SECRET`. No secrets are in source, frontend environment, or Compose.
 - Session storage is the backend servlet container's server-side session store. A deployment with multiple backend instances must configure a shared session store or sticky sessions before horizontal scaling.
@@ -51,7 +52,7 @@ The repository uses Spring Boot `4.2.1-SNAPSHOT`, Java release 17, and local JDK
 
 ## Remaining verification
 
-Local Keycloak realm/client settings including the PKCE S256 attribute are established, and mocked OIDC authorization tests cover roles, CSRF, 401/403, disabled users, and actor attribution. Full interactive browser login, logout at the provider, an actual authorization redirect, and a real user session were not verified; an IdP user and operator-verified ADMIN mapping still need to be provisioned during QA. Phase J is not complete until the Mac QA agent independently verifies the implementation.
+Local Keycloak realm/client settings including the PKCE S256 attribute are established. On 2026-12-19, public OIDC discovery for `nitisara-dev` succeeded and an authorization request for `nitisara-bff` returned a redirect. Mocked OIDC tests cover roles, CSRF, 401/403, disabled users, and actor attribution. Full interactive browser login, provider logout, token exchange, and a real application session remain unverified; an IdP user and operator-verified ADMIN mapping still need to be provisioned during QA. Phase J is not complete until the Mac QA agent independently verifies the implementation.
 
 ## Protected-database incident
 
