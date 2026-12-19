@@ -15,8 +15,8 @@ import java.util.Map;
 public class AiServiceController {
     private final RestClient client;
 
-    public AiServiceController(@Value("${app.ai-service.base-url:http://127.0.0.1:8001}") String baseUrl) {
-        this.client = RestClient.create(baseUrl);
+    public AiServiceController(RestClient aiServiceRestClient) {
+        this.client = aiServiceRestClient;
     }
 
     @GetMapping("/api/ai/health")

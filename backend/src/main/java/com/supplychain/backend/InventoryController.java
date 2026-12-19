@@ -67,7 +67,7 @@ public class InventoryController {
             INSERT INTO inventory
             (sku, product_name, category, quantity, unit_price, warehouse, warehouse_id, product_id)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-            """, item.sku(), item.productName().trim(), item.category(), item.quantity(),
+            """, item.sku().trim(), item.productName().trim(), trimToNull(item.category()), item.quantity(),
             item.unitPrice(), item.warehouse().trim(), warehouseId, productId);
         long actorId = users.requireCurrentUserId();
         jdbcTemplate.update("""
@@ -117,7 +117,7 @@ public class InventoryController {
             WHERE id = ?
             """;
 
-        if (jdbcTemplate.update(sql, item.sku(), item.productName().trim(), item.category(),
+        if (jdbcTemplate.update(sql, item.sku().trim(), item.productName().trim(), trimToNull(item.category()),
                 item.quantity(), item.unitPrice(), item.warehouse().trim(), warehouseId, productId, id) == 0) {
             throw new ResponseStatusException(
                 HttpStatus.NOT_FOUND, "Inventory item not found"
@@ -157,18 +157,23 @@ public class InventoryController {
     }
 
     private void validate(InventoryRequest item) {
-        if (item == null || item.sku() == null || item.sku().isBlank()
+        if (item == null || item.sku() == null || item.sku().isBlank() || item.sku().trim().length() > 100
                 || item.productName() == null
-                || item.productName().isBlank()
+                || item.productName().isBlank() || item.productName().trim().length() > 200
+                || (item.category() != null && item.category().trim().length() > 100)
                 || item.quantity() == null || item.quantity() < 0
                 || item.unitPrice() == null
                 || item.unitPrice().signum() < 0
-                || item.warehouse() == null || item.warehouse().isBlank()) {
+                || item.warehouse() == null || item.warehouse().isBlank() || item.warehouse().trim().length() > 150) {
 
             throw new ResponseStatusException(
                 HttpStatus.BAD_REQUEST, "Invalid inventory details"
             );
         }
+    }
+
+    private static String trimToNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
     }
 
     private long resolveWarehouse(String name) {

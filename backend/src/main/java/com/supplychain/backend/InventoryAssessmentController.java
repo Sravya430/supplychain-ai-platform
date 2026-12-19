@@ -29,10 +29,10 @@ public class InventoryAssessmentController {
     public InventoryAssessmentController(
             JdbcTemplate jdbc,
             AppUserService users,
-            @Value("${app.ai-service.base-url:http://localhost:8001}") String aiBaseUrl) {
+            RestClient aiServiceRestClient) {
         this.jdbc = jdbc;
         this.users = users;
-        this.aiClient = RestClient.create(aiBaseUrl);
+        this.aiClient = aiServiceRestClient;
     }
 
     @GetMapping("/assessments")
@@ -158,9 +158,8 @@ public class InventoryAssessmentController {
             if (response == null) return new ForecastSnapshot(null, "AI service returned an empty response.");
             return new ForecastSnapshot(response, null);
         } catch (RestClientResponseException error) {
-            String body = error.getResponseBodyAsString();
             return new ForecastSnapshot(null, "Forecast service returned HTTP "
-                + error.getStatusCode().value() + (body.isBlank() ? "." : ": " + body));
+                + error.getStatusCode().value() + ".");
         } catch (ResourceAccessException error) {
             return new ForecastSnapshot(null, "AI forecasting service is unreachable.");
         }

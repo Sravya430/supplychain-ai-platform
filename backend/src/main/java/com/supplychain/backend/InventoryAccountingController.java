@@ -103,8 +103,9 @@ public class InventoryAccountingController {
         Map<String, Object> inventory = inventoryForUpdateOrRead(id, true);
         if (request == null || request.allocationReference() == null
                 || request.allocationReference().isBlank()
+                || request.allocationReference().trim().length() > 150
                 || request.quantity() == null || request.quantity() <= 0) {
-            throw badRequest("Allocation reference and positive quantity are required");
+            throw badRequest("Allocation reference (1-150 characters) and positive quantity are required");
         }
         int onHand = ((Number) inventory.get("quantity")).intValue();
         int allocated = allocatedQuantity(id);
@@ -156,6 +157,7 @@ public class InventoryAccountingController {
     @Transactional
     public Map<String, Object> createPurchaseOrder(@RequestBody PurchaseOrderRequest request) {
         if (request == null || request.orderNumber() == null || request.orderNumber().isBlank()
+                || request.orderNumber().trim().length() > 100
                 || request.supplierId() == null || request.warehouseId() == null
                 || request.lines() == null || request.lines().isEmpty()) {
             throw badRequest("Order number, supplier, warehouse and at least one line are required");
@@ -169,10 +171,14 @@ public class InventoryAccountingController {
         if (duplicateOrder != null && duplicateOrder > 0)
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Purchase order number already exists");
         Set<Long> seen = new HashSet<>();
-        for (PurchaseOrderRequest.Line line : request.lines()) {
+        List<PurchaseOrderRequest.Line> orderedLines = new java.util.ArrayList<>(request.lines());
+        for (PurchaseOrderRequest.Line line : orderedLines) {
             if (line == null || line.inventoryId() == null || line.orderedQuantity() == null || line.orderedQuantity() <= 0)
                 throw badRequest("Each order line requires an inventory item and positive quantity");
             if (!seen.add(line.inventoryId())) throw badRequest("Duplicate inventory item in purchase order lines");
+        }
+        orderedLines.sort(java.util.Comparator.comparingLong(PurchaseOrderRequest.Line::inventoryId));
+        for (PurchaseOrderRequest.Line line : orderedLines) {
             Map<String, Object> inventory = inventoryForUpdateOrRead(line.inventoryId(), true);
             if (inventory.get("warehouse_id") == null
                     || ((Number) inventory.get("warehouse_id")).longValue() != request.warehouseId())
@@ -239,8 +245,9 @@ public class InventoryAccountingController {
             @PathVariable long id, @RequestBody GoodsReceiptRequest request) {
         if (request == null || request.purchaseOrderLineId() == null
                 || request.receiptReference() == null || request.receiptReference().isBlank()
+                || request.receiptReference().trim().length() > 150
                 || request.quantity() == null || request.quantity() <= 0)
-            throw badRequest("Receipt line, reference and positive quantity are required");
+            throw badRequest("Receipt line, reference (1-150 characters) and positive quantity are required");
         Integer duplicate = jdbc.queryForObject("SELECT COUNT(*) FROM goods_receipts WHERE receipt_reference = ?",
             Integer.class, request.receiptReference().trim());
         if (duplicate != null && duplicate > 0)

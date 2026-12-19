@@ -16,9 +16,8 @@ import java.util.Map;
 public class ForecastController {
     private final RestClient aiClient;
 
-    public ForecastController(
-            @Value("${app.ai-service.base-url:http://localhost:8001}") String aiBaseUrl) {
-        this.aiClient = RestClient.create(aiBaseUrl);
+    public ForecastController(RestClient aiServiceRestClient) {
+        this.aiClient = aiServiceRestClient;
     }
 
     @GetMapping("/api/forecast/demand")

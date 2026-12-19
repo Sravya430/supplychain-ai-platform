@@ -72,8 +72,9 @@ public class ShipmentController {
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
             """;
 
-        long id = insertAndGetId(sql, shipment.trackingNumber().trim(), shipment.sku(), shipment.productName(),
-            shipment.quantity(), shipment.origin(), shipment.destination(), shipment.carrier(),
+        long id = insertAndGetId(sql, shipment.trackingNumber().trim(), shipment.sku().trim(),
+            shipment.productName().trim(), shipment.quantity(), shipment.origin().trim(),
+            shipment.destination().trim(), trimToNull(shipment.carrier()),
             shipment.status().toUpperCase(), shipment.estimatedDelivery());
         users.recordOperationalEvent(users.requireCurrentUserId(), "SHIPMENT_CREATED", "SHIPMENT", id,
             "trackingNumber=" + shipment.trackingNumber().trim());
@@ -105,8 +106,9 @@ public class ShipmentController {
             WHERE id = ?
             """;
 
-        if (jdbcTemplate.update(sql, shipment.trackingNumber().trim(), shipment.sku(), shipment.productName(),
-                shipment.quantity(), shipment.origin(), shipment.destination(), shipment.carrier(),
+        if (jdbcTemplate.update(sql, shipment.trackingNumber().trim(), shipment.sku().trim(),
+                shipment.productName().trim(), shipment.quantity(), shipment.origin().trim(),
+                shipment.destination().trim(), trimToNull(shipment.carrier()),
                 shipment.status().toUpperCase(), shipment.estimatedDelivery(), id) == 0) {
             throw new ResponseStatusException(
                 HttpStatus.NOT_FOUND, "Shipment not found"
@@ -140,16 +142,22 @@ public class ShipmentController {
         if (shipment == null
                 || shipment.trackingNumber() == null
                 || shipment.trackingNumber().isBlank()
+                || shipment.trackingNumber().trim().length() > 150
                 || shipment.sku() == null
                 || shipment.sku().isBlank()
+                || shipment.sku().trim().length() > 100
                 || shipment.productName() == null
                 || shipment.productName().isBlank()
+                || shipment.productName().trim().length() > 200
                 || shipment.quantity() == null
                 || shipment.quantity() <= 0
                 || shipment.origin() == null
                 || shipment.origin().isBlank()
+                || shipment.origin().trim().length() > 200
                 || shipment.destination() == null
                 || shipment.destination().isBlank()
+                || shipment.destination().trim().length() > 200
+                || (shipment.carrier() != null && shipment.carrier().trim().length() > 150)
                 || shipment.status() == null
                 || !VALID_STATUSES.contains(
                     shipment.status().toUpperCase()
@@ -160,6 +168,10 @@ public class ShipmentController {
                 "Invalid shipment details"
             );
         }
+    }
+
+    private static String trimToNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
     }
 
     private void ensureTrackingNumberAvailable(String trackingNumber, Long excludingId) {
