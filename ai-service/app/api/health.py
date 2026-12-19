@@ -1,6 +1,9 @@
 
+import hashlib
+
 from fastapi import APIRouter, HTTPException
 
+from app.core.config import settings
 from app.database.connection import get_connection
 from app.database.repository import get_demand_history_origin_counts
 from app.ml.forecast_service import ForecastUnavailable, load_model, MODEL_PATH
@@ -8,12 +11,20 @@ from app.ml.forecast_service import ForecastUnavailable, load_model, MODEL_PATH
 router = APIRouter(prefix="/api/health", tags=["Health"])
 
 
+def _sha256_file(path):
+    digest = hashlib.sha256()
+    with open(path, "rb") as handle:
+        for chunk in iter(lambda: handle.read(65536), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
 @router.get("/")
 def health_check():
     return {
         "status": "UP",
         "service": "SupplyChain AI Intelligence Service",
-        "environment": "development",
+        "environment": settings.APP_ENV,
         "message": "Python AI service is running successfully",
     }
 
@@ -52,9 +63,14 @@ def database_health():
 @router.get("/readiness")
 def forecast_readiness():
     artifact_available = MODEL_PATH.exists()
+    artifact_sha256 = None
     artifact_loadable = False
     artifact_error = None
     if artifact_available:
+        try:
+            artifact_sha256 = _sha256_file(MODEL_PATH)
+        except OSError:
+            artifact_sha256 = None
         try:
             load_model()
             artifact_loadable = True
@@ -81,6 +97,7 @@ def forecast_readiness():
         "database": "UP" if database_available else "UNAVAILABLE",
         "demandHistoryAvailable": database_available,
         "modelArtifactAvailable": artifact_available,
+        "modelArtifactSha256": artifact_sha256,
         "modelArtifactLoadable": artifact_loadable,
         "artifactModel": "RandomForestRegressor" if artifact_loadable else None,
         "demoForecastOperational": artifact_loadable,
